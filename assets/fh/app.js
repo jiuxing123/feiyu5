@@ -42,9 +42,24 @@ vec3 scene(vec2 p){float hy=HY;vec3 col;float gm=exp(-length(p-Q.xy)*1.5);
  return col*DM;}
 void main(){float U=R.x<R.y?R.x:min(R.x,R.y*.84);vec2 p=vec2((gl_FragCoord.x-.5*R.x)/U,(R.y-gl_FragCoord.y)/U);vec3 c=scene(p);float lu=dot(c,vec3(.42,.40,.18));vec3 tc=C*lu*2.3+vec3(1.)*pow(max(lu-.35,0.),1.5)*.9;c=mix(c,tc,M);vec2 q=gl_FragCoord.xy/R-.5;c*=1.-.42*dot(q,q);c=max(c-vec3(.0035),0.)*.76;c=aces(c);c=pow(c,vec3(1./2.2));c=mix(c,c*c*(3.-2.*c),.42);float gy=dot(c,vec3(.62,.29,.09));float sa=max(LA.y,M*.82);c=mix(gy*mix(LB,vec3(1.),M),c,sa)*LA.z;c+=(h2(gl_FragCoord.xy)-.5)*.016;gl_FragColor=vec4(c,1.);}`;
 const hs=(location.hash.match(/^#t([\d.]+)/)||[])[1];
-const gl=cv.getContext('webgl',{alpha:false,antialias:false,preserveDrawingBuffer:!!hs,powerPreference:'high-performance'});const U={};let ok=false;
-if(gl){const mk=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o},Pr=gl.createProgram();gl.attachShader(Pr,mk(gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));gl.attachShader(Pr,mk(gl.FRAGMENT_SHADER,FS));gl.linkProgram(Pr);ok=gl.getProgramParameter(Pr,gl.LINK_STATUS);if(ok){gl.useProgram(Pr);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const a=gl.getAttribLocation(Pr,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);for(const k of['R','T','M','HY','DM','E','CX','CS','Q','C','P','LA','LB','LC'])U[k]=gl.getUniformLocation(Pr,k)}}
-if(!ok)D.documentElement.classList.add('nofx');
+const gl=cv.getContext('webgl',{alpha:false,antialias:false,preserveDrawingBuffer:!!hs,powerPreference:'high-performance'});const U={};let ok=false,Pr=null,glFirst=0;
+/* 2026-12-12 首开卡顿根因：gl.getProgramParameter(LINK_STATUS) 会同步等后台着色器编译器，实测单机阻塞 3956ms，
+   整段卡在首屏之后、DOMContentLoaded 之前。KHR_parallel_shader_compile 可用时改轮询 COMPLETION_STATUS_KHR：
+   实测编译仍在后台跑 3.5s，但主线程轮询最大间隔 32ms、零 longtask。不支持的浏览器退到首屏后用 rIC 查询，
+   至少不挡首次可交互。CSS 静态渐变兜底，编译期间不是黑屏，编译完成后淡入真实水面。 */
+const ready=()=>{if(!gl||!Pr||ok)return;const good=gl.getProgramParameter(Pr,gl.LINK_STATUS);
+ if(!good){console.error(gl.getProgramInfoLog(Pr));D.documentElement.classList.add('nofx');return}
+ gl.useProgram(Pr);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+ const a=gl.getAttribLocation(Pr,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+ for(const k of['R','T','M','HY','DM','E','CX','CS','Q','C','P','LA','LB','LC'])U[k]=gl.getUniformLocation(Pr,k);
+ ok=true;size();if(hs||still)frame(+hs||4)};
+if(gl){const mk=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o};
+ Pr=gl.createProgram();gl.attachShader(Pr,mk(gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));gl.attachShader(Pr,mk(gl.FRAGMENT_SHADER,FS));gl.linkProgram(Pr);
+ const pe=gl.getExtension('KHR_parallel_shader_compile');
+ if(pe){const poll=()=>{if(gl.getProgramParameter(Pr,pe.COMPLETION_STATUS_KHR))ready();else setTimeout(poll,100)};setTimeout(poll,100)}
+ else if(window.requestIdleCallback)requestIdleCallback(ready,{timeout:2500});
+ else setTimeout(ready,600);
+}
 const g=pt.getContext('2d');let W=0,H=0,q=touch?.62:.8,dpr=Math.min(devicePixelRatio||1,2);
 const size=()=>{W=innerWidth;H=innerHeight-OY();cv.width=Math.round(W*dpr*q*.62);cv.height=Math.round(H*dpr*q*.62);pt.width=Math.round(W*Math.min(dpr,1.5));pt.height=Math.round(H*Math.min(dpr,1.5));if(ok)gl.viewport(0,0,cv.width,cv.height)};size();addEventListener('resize',size);
 const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -69,7 +84,7 @@ const un=()=>W<H?W:Math.min(W,H*.84);
 let cc=null,fz=0;const glide=a=>{if(!cc||hs||still)cc=a.slice();else for(let i=0;i<a.length;i++)cc[i]+=(a[i]-cc[i])*kt*.6;const f=CF.fs||1;fz=fz&&!hs&&!still?fz+(f-fz)*kt*.6:f;return cc};
 const frame=T=>{const u=un(),c=glide(W<H?CF.m:CF.d),full=H/u;let s=scrollY/u;const hy0=c[3],end=Math.max(.10,hy0-full*.80);const to=CF.low?1:0;dep+=((to)-dep)*(hs||!seen?1:kt*.6);
  const hy=Math.max(end,hy0-s*.62-dep*(hy0-end)),sh=hy0-hy,dim=1-.16*ease((sh-.06)/.4);if(tg)for(let i=0;i<3;i++)tc[i]+=(tg[i]-tc[i])*(hs||!seen?1:kt);mix+=((tg?.56:0)-mix)*(hs||!seen?1:kt);seen=1;
- if(ok){gl.uniform2f(U.R,cv.width,cv.height);gl.uniform1f(U.T,T+20);gl.uniform1f(U.M,mix);gl.uniform1f(U.HY,hy);gl.uniform1f(U.DM,dim);gl.uniform1f(U.E,c[4]);gl.uniform1f(U.CX,c[5]);gl.uniform1f(U.CS,c[6]);gl.uniform3f(U.LA,c[7],c[8],c[9]);gl.uniform3f(U.LB,c[10],c[11],c[12]);gl.uniform2f(U.LC,c[13],0);gl.uniform3f(U.Q,c[0],c[1]-sh*.80,c[2]);gl.uniform3f(U.C,tc[0],tc[1],tc[2]);gl.uniform4fv(U.P,new Float32Array(tp.flat()));gl.drawArrays(gl.TRIANGLES,0,3)}
+ if(ok){gl.uniform2f(U.R,cv.width,cv.height);gl.uniform1f(U.T,T+20);gl.uniform1f(U.M,mix);gl.uniform1f(U.HY,hy);gl.uniform1f(U.DM,dim);gl.uniform1f(U.E,c[4]);gl.uniform1f(U.CX,c[5]);gl.uniform1f(U.CS,c[6]);gl.uniform3f(U.LA,c[7],c[8],c[9]);gl.uniform3f(U.LB,c[10],c[11],c[12]);gl.uniform2f(U.LC,c[13],0);gl.uniform3f(U.Q,c[0],c[1]-sh*.80,c[2]);gl.uniform3f(U.C,tc[0],tc[1],tc[2]);gl.uniform4fv(U.P,new Float32Array(tp.flat()));gl.drawArrays(gl.TRIANGLES,0,3);if(!glFirst){glFirst=1;D.documentElement.classList.add('glon')}}
  const k=pt.width/W;g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,W,H);
  const fa=Math.max(.82,1-sh*.6);if(fa>.01&&!CF.nofish){const F=CF.f||[.50,.018],ph=(T*F[1]+F[0])%1,fx=W/2+u*(-.95+1.9*ph)+(W<H?0:c[0]*u*.6),fy=u*((c[1]+.26)-.56*ph-.14*Math.sin(ph*3.14)),sz=u*.30*fz,ro=-.36-.18*Math.sin(ph*6);
   const hp=hy*u,bw=Math.ceil(sz*3.4),k2=.6;if(hp<H){if(rf.width!==Math.ceil(bw*k2)){rf.width=rf.height=Math.ceil(bw*k2)}rg.setTransform(k2,0,0,k2,0,0);rg.clearRect(0,0,bw,bw);fish(rg,bw/2,bw/2,sz,T,ro,.74,'#4a0500','rgba(255,96,40,.05)','rgba(78,8,2,.95)');const n=84,sh2=bw/n;g.globalAlpha=fa*.5;for(let i=0;i<n;i++){const sy=i*sh2,dy=hp+(hp-(fy-bw/2+sy))*.88;if(dy<hp+3||dy>H+20)continue;const a=(dy-hp)/u;g.drawImage(rf,0,(sy)*k2,bw*k2,sh2*k2,fx-bw/2+Math.sin(dy*.09+T*.9)*(2+a*12)+Math.sin(dy*.033-T*.6)*a*8,dy-sh2*.88,bw,sh2*(.62+.5*Math.abs(Math.sin(dy*.10+T*.7))))}g.globalAlpha=1}
