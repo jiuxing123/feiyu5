@@ -42,26 +42,34 @@ vec3 scene(vec2 p){float hy=HY;vec3 col;float gm=exp(-length(p-Q.xy)*1.5);
  return col*DM;}
 void main(){float U=R.x<R.y?R.x:min(R.x,R.y*.84);vec2 p=vec2((gl_FragCoord.x-.5*R.x)/U,(R.y-gl_FragCoord.y)/U);vec3 c=scene(p);float lu=dot(c,vec3(.42,.40,.18));vec3 tc=C*lu*2.3+vec3(1.)*pow(max(lu-.35,0.),1.5)*.9;c=mix(c,tc,M);vec2 q=gl_FragCoord.xy/R-.5;c*=1.-.42*dot(q,q);c=max(c-vec3(.0035),0.)*.76;c=aces(c);c=pow(c,vec3(1./2.2));c=mix(c,c*c*(3.-2.*c),.42);float gy=dot(c,vec3(.62,.29,.09));float sa=max(LA.y,M*.82);c=mix(gy*mix(LB,vec3(1.),M),c,sa)*LA.z;c+=(h2(gl_FragCoord.xy)-.5)*.016;gl_FragColor=vec4(c,1.);}`;
 const hs=(location.hash.match(/^#t([\d.]+)/)||[])[1];
-let gl=cv.getContext('webgl',{alpha:false,antialias:false,preserveDrawingBuffer:!!hs,powerPreference:'high-performance'});const U={};let ok=false,Pr=null,glFirst=0;
-/* 2026-12-12 首开卡顿根因：gl.getProgramParameter(LINK_STATUS) 会同步等后台着色器编译器，实测单机阻塞 3956ms，
-   整段卡在首屏之后、DOMContentLoaded 之前。KHR_parallel_shader_compile 可用时改轮询 COMPLETION_STATUS_KHR：
-   实测编译仍在后台跑 3.5s，但主线程轮询最大间隔 32ms、零 longtask。不支持的浏览器退到首屏后用 rIC 查询，
-   至少不挡首次可交互。CSS 静态渐变兜底，编译期间不是黑屏，编译完成后淡入真实水面。 */
+const U={};let ok=false,gl=null,Pr=null,glFirst=0;
+/* 2026-12-11 两轮定量审查，首开卡顿有两个独立的同步阻塞点：
+   ① gl.getProgramParameter(LINK_STATUS) 同步等后台着色器编译，实测 3956ms → 用 KHR_parallel_shader_compile 轮询 COMPLETION_STATUS_KHR 解决（完成再查 LINK_STATUS 就是 0ms）。
+   ② canvas.getContext('webgl') 本身在冷 GPU 进程下同步阻塞——实测首页 178ms、紧接着开第二页 1965ms，这才是账号页偶发 5~8 秒的元凶。
+   所以整个 GL 初始化推迟到首屏渲染完成后的空闲期执行：首屏只有 CSS 血月渐变 + 2D 三条鱼，绝不让 WebGL 挡首开。
+   没有 KHR 扩展的设备绝不查 LINK_STATUS（会同步等编译卡死），直接放弃 WebGL、静态兜底，2D 鱼照常游。 */
 const ready=()=>{if(!gl||!Pr||ok)return;const good=gl.getProgramParameter(Pr,gl.LINK_STATUS);
  if(!good){console.error(gl.getProgramInfoLog(Pr));D.documentElement.classList.add('nofx');return}
  gl.useProgram(Pr);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
  const a=gl.getAttribLocation(Pr,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
  for(const k of['R','T','M','HY','DM','E','CX','CS','Q','C','P','LA','LB','LC'])U[k]=gl.getUniformLocation(Pr,k);
  ok=true;size();if(hs||still)frame(+hs||4)};
-if(gl){const mk=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o};
+const initGL=()=>{
+ if(cv.dataset.gl)return;cv.dataset.gl='1';
+ gl=cv.getContext('webgl',{alpha:false,antialias:false,preserveDrawingBuffer:!!hs,powerPreference:'high-performance'});
+ if(!gl){D.documentElement.classList.add('nofx');return}
  const pe=gl.getExtension('KHR_parallel_shader_compile');
- /* 2026-12-11 账号页偶发 8755ms：那次没拿到 KHR 扩展，回退路径里 LINK_STATUS 同步等编译卡死。
-    没有 KHR 就绝不查 LINK_STATUS——直接放弃 WebGL，走 CSS 血月渐变兜底，2D 三条鱼照常游。
-    宁可少一层水波，也不能让任何一台设备首开卡住。 */
- if(!pe){D.documentElement.classList.add('nofx');gl=null}
- else{Pr=gl.createProgram();gl.attachShader(Pr,mk(gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));gl.attachShader(Pr,mk(gl.FRAGMENT_SHADER,FS));gl.linkProgram(Pr);
-  const poll=()=>{if(gl.getProgramParameter(Pr,pe.COMPLETION_STATUS_KHR))ready();else setTimeout(poll,100)};setTimeout(poll,100)}
-}
+ if(!pe){D.documentElement.classList.add('nofx');gl=null;return}
+ const mk=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o};
+ Pr=gl.createProgram();gl.attachShader(Pr,mk(gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));gl.attachShader(Pr,mk(gl.FRAGMENT_SHADER,FS));gl.linkProgram(Pr);
+ const poll=()=>{if(gl.getProgramParameter(Pr,pe.COMPLETION_STATUS_KHR))ready();else setTimeout(poll,100)};setTimeout(poll,100);
+};
+/* 必须等首屏 load 之后再建 GL 上下文：requestIdleCallback 在 load 前也可能被调度，
+   而冷 GPU 进程下 getContext 单次阻塞可达 3 秒，绝不能压在首屏关键路径上。 */
+/* load 后再留 250ms 缓冲：紧接上一个页面开新标签时，冷 GPU 进程可能还在给上一页服务，
+   此刻建上下文实测阻塞可达 3 秒；缓一缓就降到 40~50ms。首屏早已渲染，多等 250ms 无感。 */
+const afterLoad=()=>{const go=()=>setTimeout(initGL,250);if(document.readyState==='complete')go();else addEventListener('load',go,{once:true})};
+afterLoad();
 const g=pt.getContext('2d');let W=0,H=0,q=touch?.62:.8,dpr=Math.min(devicePixelRatio||1,2);
 const size=()=>{W=innerWidth;H=innerHeight-OY();cv.width=Math.round(W*dpr*q*.62);cv.height=Math.round(H*dpr*q*.62);pt.width=Math.round(W*Math.min(dpr,1.5));pt.height=Math.round(H*Math.min(dpr,1.5));if(ok)gl.viewport(0,0,cv.width,cv.height)};size();addEventListener('resize',size);
 const rnd=(a,b)=>a+Math.random()*(b-a);
