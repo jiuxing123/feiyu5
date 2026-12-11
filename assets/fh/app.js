@@ -26,14 +26,14 @@ vec3 sky(vec2 p){vec2 c=Q.xy;float r=Q.z;vec2 d=(p-c)/r;float l=length(d);float 
  for(int k=0;k<3;k++){float fk=float(k);vec2 q=vec2(p.x*(1.1+fk*.35)+T*(.014+.010*fk)+fk*9.,p.y*(4.2+fk*1.4)+fk*5.);float w=fb3(q*.7);float n=fbm(q+w*1.2);float band=exp(-pow((p.y-(c.y-.20+fk*.24))*4.4,2.));float de=smoothstep(.50,.82,n)*band;float ed=smoothstep(.50,.60,n)*(1.-smoothstep(.60,.78,n))*band;float nr=exp(-max(l-.5,0.)*1.7);col=mix(col,vec3(.030,.004,.004),de*.88);col+=vec3(.95,.13,.05)*ed*nr*.28;}
  for(int k=0;k<2;k++){float fk=float(k);float x=p.x*(1.-.10*fk)+fk*3.3;float hb=ridge(x+CX*.3,fk*11.+2.,.17-.06*fk);float h=hb*smoothstep(.02,.22,abs(p.x-CX*.2)+fk*.5)+(k==1?castle((p.x-CX)/CS)*CS*1.05+.012:.5*spire(x+fk,fk*5.+1.,5.+fk*2.));float b=hy+.006;float g=smoothstep(0.,.004,p.y-(b-h));vec3 lc=mix(vec3(.20,.015,.011),vec3(.010,.0015,.0015),fk);float fog=fb3(vec2(p.x*2.2-T*.03*(fk+1.),p.y*5.+fk*7.));lc+=vec3(.50,.044,.020)*fog*smoothstep(-.05,.24,p.y-(b-hb-.04))*(.62-fk*.22);col=mix(col,lc,g);}
  return col;}
-vec3 scene(vec2 p){float hy=HY;vec3 col;float gm=exp(-length(p-Q.xy)*1.5);
- if(p.y<hy)col=sky(p);
- else{float dy=p.y-hy;float z=1./(dy+.085);vec2 s=vec2(p.x*z*.80,z*1.5);
-  float e=.05;vec2 wq=s*vec2(1.3,2.0)+vec2(T*.030,T*.115);float a=fbm(wq),ax=fbm(wq+vec2(e,0.)),ay=fbm(wq+vec2(0.,e));vec2 n=vec2(a-ax,a-ay)/e*.30;
+vec3 scene(vec2 p){float hy=HY;vec3 col;float gm=exp(-length(p-Q.xy)*1.5);float dy=p.y-hy;vec2 n=vec2(0.),sp=p;
+ if(dy>=0.){float z=1./(dy+.085);vec2 s=vec2(p.x*z*.80,z*1.5);
+  float e=.05;vec2 wq=s*vec2(1.3,2.0)+vec2(T*.030,T*.115);float a=fbm(wq),ax=fbm(wq+vec2(e,0.)),ay=fbm(wq+vec2(0.,e));n=vec2(a-ax,a-ay)/e*.30;
   n*=LC.x;
   for(int i=0;i<5;i++){vec4 w=P[i];float t=T-w.z;if(t>0.&&t<3.2&&w.w>0.){vec2 v=(p-w.xy)*vec2(1.,2.1);float d=length(v);float r=t*.30;n+=v/(d+.002)*sin((d-r)*70.)*exp(-abs(d-r)*16.)*exp(-t*1.1)*w.w*1.5;}}
-  float am=.030+.085*smoothstep(0.,.8,dy);vec2 rp=vec2(p.x+n.x*am*1.3,hy-dy*.86+n.y*am);rp.y=min(rp.y,hy-.002);
-  vec3 rf=sky(rp);float fr=mix(.92,.40,smoothstep(0.,.75,dy));col=rf*fr*vec3(1.,.86,.86)+vec3(.010,.001,.002);
+  float am=.030+.085*smoothstep(0.,.8,dy);vec2 rp=vec2(p.x+n.x*am*1.3,hy-dy*.86+n.y*am);rp.y=min(rp.y,hy-.002);sp=rp;}
+ col=sky(sp);
+ if(dy>=0.){vec3 rf=col;float fr=mix(.92,.40,smoothstep(0.,.75,dy));col=rf*fr*vec3(1.,.86,.86)+vec3(.010,.001,.002);
   float sl=clamp(n.y*1.0+.34,0.,1.6);float px=exp(-abs(p.x-Q.x+n.x*.16)*(3.4-1.5*smoothstep(0.,.7,dy)));
   col+=vec3(1.25,.22,.085)*px*pow(sl,2.4)*(.36*exp(-dy*1.5)+.07);col+=vec3(.55,.10,.05)*pow(max(sl-.55,0.),1.6)*.42*exp(-dy*.7);
   col+=vec3(.50,.060,.026)*exp(-dy*26.)*.5;}
@@ -42,27 +42,25 @@ vec3 scene(vec2 p){float hy=HY;vec3 col;float gm=exp(-length(p-Q.xy)*1.5);
  return col*DM;}
 void main(){float U=R.x<R.y?R.x:min(R.x,R.y*.84);vec2 p=vec2((gl_FragCoord.x-.5*R.x)/U,(R.y-gl_FragCoord.y)/U);vec3 c=scene(p);float lu=dot(c,vec3(.42,.40,.18));vec3 tc=C*lu*2.3+vec3(1.)*pow(max(lu-.35,0.),1.5)*.9;c=mix(c,tc,M);vec2 q=gl_FragCoord.xy/R-.5;c*=1.-.42*dot(q,q);c=max(c-vec3(.0035),0.)*.76;c=aces(c);c=pow(c,vec3(1./2.2));c=mix(c,c*c*(3.-2.*c),.42);float gy=dot(c,vec3(.62,.29,.09));float sa=max(LA.y,M*.82);c=mix(gy*mix(LB,vec3(1.),M),c,sa)*LA.z;c+=(h2(gl_FragCoord.xy)-.5)*.016;gl_FragColor=vec4(c,1.);}`;
 const hs=(location.hash.match(/^#t([\d.]+)/)||[])[1];
-const U={};let ok=false,gl=null,Pr=null,glFirst=0;
-/* 2026-12-11 血月延迟复盘（星哥：「之前都没有这个问题」）：上一版为修首开卡顿把 GL 初始化推迟到 load 后、
-   还把画布藏到编译完成（#fx opacity:0 → .glon）才显示。手机 GPU 编译快看不出差别，电脑端编译慢就长时间
-   停在暗色兜底——星哥截图的深红黑+大鱼正是这个态，是那次优化引入的回归，已回退。
-   现在：脚本一开始就建上下文、立刻开始编译；KHR_parallel_shader_compile 轮询保证不卡主线程
-   （不会回到早上的 4 秒冻结）；画布和原版一样始终可见，编译一完成血月立刻出现。
-   没有 KHR/没有 WebGL 的设备走 CSS 兜底，绝不查 LINK_STATUS（会同步等编译卡死）。 */
-const ready=()=>{if(!gl||!Pr||ok)return;const good=gl.getProgramParameter(Pr,gl.LINK_STATUS);
- if(!good){console.error(gl.getProgramInfoLog(Pr));D.documentElement.classList.add('nofx');return}
- gl.useProgram(Pr);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
- const a=gl.getAttribLocation(Pr,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
- for(const k of['R','T','M','HY','DM','E','CX','CS','Q','C','P','LA','LB','LC'])U[k]=gl.getUniformLocation(Pr,k);
- ok=true;size();if(hs||still)frame(+hs||4)};
-(()=>{gl=cv.getContext('webgl',{alpha:false,antialias:false,preserveDrawingBuffer:!!hs,powerPreference:'high-performance'});
- if(!gl){D.documentElement.classList.add('nofx');return}
- const pe=gl.getExtension('KHR_parallel_shader_compile');
- if(!pe){D.documentElement.classList.add('nofx');gl=null;return}
- const mk=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o};
- Pr=gl.createProgram();gl.attachShader(Pr,mk(gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));gl.attachShader(Pr,mk(gl.FRAGMENT_SHADER,FS));gl.linkProgram(Pr);
- const poll=()=>{if(gl.getProgramParameter(Pr,pe.COMPLETION_STATUS_KHR))ready();else setTimeout(poll,100)};setTimeout(poll,100);
-})();
+const U={};let ok=false,gl=null;
+/* 月亮、城堡、水面的准备（2026-12-11 星哥：电脑上背景全黑，要和手机一样）。
+   电脑显卡第一次准备要 2～4 秒，这段时间在后台做；没好之前去问结果，整个页面会跟着卡死，所以只能「轻轻地看一眼好了没」：
+   - 谷歌、Edge、苹果：KHR_parallel_shader_compile 的完成标记。它慢不等于坏，一直等到好为止，不许等不及就强行去问；
+   - 火狐没有这个功能（上次就是因此被判成「不画」，整片黑）：改用 WebGL2 的 fence；画好之前画布先不显示，否则火狐为了显示它会停下来等显卡，整页卡 2～3 秒；
+   - 两样都没有的老浏览器：晚一点直接问，宁可顿一下也要画出来。
+   天空只在 scene() 里算一次，写两次准备时间会多出 2～4 倍。改这里必须用火狐和谷歌两种内核各看一遍。 */
+const boot=()=>{const o={alpha:false,antialias:false,preserveDrawingBuffer:!!hs,powerPreference:'high-performance'},fire=window.CSS&&CSS.supports('-moz-appearance','none');
+ gl=gl||fire&&cv.getContext('webgl2',o)||cv.getContext('webgl',o);if(!gl)return;
+ const mk=(t,c)=>{const h=gl.createShader(t);gl.shaderSource(h,c);gl.compileShader(h);gl.attachShader(P,h);return h},P=gl.createProgram(),sh=[mk(gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'),mk(gl.FRAGMENT_SHADER,FS)];gl.linkProgram(P);
+ const pe=gl.getExtension('KHR_parallel_shader_compile'),fe=!pe&&gl.fenceSync?gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0):null;gl.flush();cv.hidden=!pe;
+ const done=()=>pe?gl.getProgramParameter(P,pe.COMPLETION_STATUS_KHR):fe?gl.getSyncParameter(fe,gl.SYNC_STATUS)===gl.SIGNALED:true;
+ const look=()=>{if(gl.isContextLost())return;if(!done())return setTimeout(look,80);
+  if(!gl.getProgramParameter(P,gl.LINK_STATUS)){if(!gl.isContextLost())console.error('背景没画出来',gl.getProgramInfoLog(P),sh.map(h=>gl.getShaderInfoLog(h)).join(' '));return}
+  gl.useProgram(P);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const a=gl.getAttribLocation(P,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+  for(const k of['R','T','M','HY','DM','E','CX','CS','Q','C','P','LA','LB','LC'])U[k]=gl.getUniformLocation(P,k);ok=true;cv.hidden=false;size();if(hs||still)frame(+hs||4)};
+ setTimeout(look,pe||fe?80:400)};
+/* 电脑睡眠、显卡驱动重启会把画面清空：等它回来重新准备一遍 */
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();ok=false});cv.addEventListener('webglcontextrestored',boot);boot();
 const g=pt.getContext('2d');let W=0,H=0,q=touch?.62:.8,dpr=Math.min(devicePixelRatio||1,2);
 const size=()=>{W=innerWidth;H=innerHeight-OY();cv.width=Math.round(W*dpr*q*.62);cv.height=Math.round(H*dpr*q*.62);pt.width=Math.round(W*Math.min(dpr,1.5));pt.height=Math.round(H*Math.min(dpr,1.5));if(ok)gl.viewport(0,0,cv.width,cv.height)};size();addEventListener('resize',size);
 const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -87,7 +85,7 @@ const un=()=>W<H?W:Math.min(W,H*.84);
 let cc=null,fz=0;const glide=a=>{if(!cc||hs||still)cc=a.slice();else for(let i=0;i<a.length;i++)cc[i]+=(a[i]-cc[i])*kt*.6;const f=CF.fs||1;fz=fz&&!hs&&!still?fz+(f-fz)*kt*.6:f;return cc};
 const frame=T=>{const u=un(),c=glide(W<H?CF.m:CF.d),full=H/u;let s=scrollY/u;const hy0=c[3],end=Math.max(.10,hy0-full*.80);const to=CF.low?1:0;dep+=((to)-dep)*(hs||!seen?1:kt*.6);
  const hy=Math.max(end,hy0-s*.62-dep*(hy0-end)),sh=hy0-hy,dim=1-.16*ease((sh-.06)/.4);if(tg)for(let i=0;i<3;i++)tc[i]+=(tg[i]-tc[i])*(hs||!seen?1:kt);mix+=((tg?.56:0)-mix)*(hs||!seen?1:kt);seen=1;
- if(ok){gl.uniform2f(U.R,cv.width,cv.height);gl.uniform1f(U.T,T+20);gl.uniform1f(U.M,mix);gl.uniform1f(U.HY,hy);gl.uniform1f(U.DM,dim);gl.uniform1f(U.E,c[4]);gl.uniform1f(U.CX,c[5]);gl.uniform1f(U.CS,c[6]);gl.uniform3f(U.LA,c[7],c[8],c[9]);gl.uniform3f(U.LB,c[10],c[11],c[12]);gl.uniform2f(U.LC,c[13],0);gl.uniform3f(U.Q,c[0],c[1]-sh*.80,c[2]);gl.uniform3f(U.C,tc[0],tc[1],tc[2]);gl.uniform4fv(U.P,new Float32Array(tp.flat()));gl.drawArrays(gl.TRIANGLES,0,3);if(!glFirst){glFirst=1;D.documentElement.classList.add('glon')}}
+ if(ok){gl.uniform2f(U.R,cv.width,cv.height);gl.uniform1f(U.T,T+20);gl.uniform1f(U.M,mix);gl.uniform1f(U.HY,hy);gl.uniform1f(U.DM,dim);gl.uniform1f(U.E,c[4]);gl.uniform1f(U.CX,c[5]);gl.uniform1f(U.CS,c[6]);gl.uniform3f(U.LA,c[7],c[8],c[9]);gl.uniform3f(U.LB,c[10],c[11],c[12]);gl.uniform2f(U.LC,c[13],0);gl.uniform3f(U.Q,c[0],c[1]-sh*.80,c[2]);gl.uniform3f(U.C,tc[0],tc[1],tc[2]);gl.uniform4fv(U.P,new Float32Array(tp.flat()));gl.drawArrays(gl.TRIANGLES,0,3)}
  const k=pt.width/W;g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,W,H);
  const fa=Math.max(.82,1-sh*.6);if(fa>.01&&!CF.nofish){const F=CF.f||[.50,.018],ph=(T*F[1]+F[0])%1,fx=W/2+u*(-.95+1.9*ph)+(W<H?0:c[0]*u*.6),fy=u*((c[1]+.26)-.56*ph-.14*Math.sin(ph*3.14)),sz=u*.30*fz,ro=-.36-.18*Math.sin(ph*6);
   const hp=hy*u,bw=Math.ceil(sz*3.4),k2=.6;if(hp<H){if(rf.width!==Math.ceil(bw*k2)){rf.width=rf.height=Math.ceil(bw*k2)}rg.setTransform(k2,0,0,k2,0,0);rg.clearRect(0,0,bw,bw);fish(rg,bw/2,bw/2,sz,T,ro,.74,'#4a0500','rgba(255,96,40,.05)','rgba(78,8,2,.95)');const n=84,sh2=bw/n;g.globalAlpha=fa*.5;for(let i=0;i<n;i++){const sy=i*sh2,dy=hp+(hp-(fy-bw/2+sy))*.88;if(dy<hp+3||dy>H+20)continue;const a=(dy-hp)/u;g.drawImage(rf,0,(sy)*k2,bw*k2,sh2*k2,fx-bw/2+Math.sin(dy*.09+T*.9)*(2+a*12)+Math.sin(dy*.033-T*.6)*a*8,dy-sh2*.88,bw,sh2*(.62+.5*Math.abs(Math.sin(dy*.10+T*.7))))}g.globalAlpha=1}
