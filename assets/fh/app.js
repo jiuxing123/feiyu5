@@ -305,6 +305,8 @@ const boot=(id,sig,timers)=>{const on=(t,f,o)=>addEventListener(t,f,{signal:sig,
  if(calm)$$('.rv',app).forEach(e=>e.classList.add('in'));else{const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -6% 0px'});$$('.rv',app).forEach(e=>io.observe(e));sig.addEventListener('abort',()=>io.disconnect())}
  /* 名字、标签的动效：只有看得见的才动 */
  const iv=$$('.gr.g,.cat h3',app);if(iv.length){const mo=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('in-view',e.isIntersecting)),{threshold:[0,.01]});iv.forEach(e=>mo.observe(e));sig.addEventListener('abort',()=>mo.disconnect())}
+ /* 首页：在屏幕里停住的游戏，先把资料和福利图悄悄备好，点进去就是现成的 */
+ if(!id){const T=new Map(),gl=$$('a.gr',app).filter(a=>G[a.getAttribute('href').slice(1)]),po=new IntersectionObserver(es=>es.forEach(({target:a,isIntersecting:v})=>{clearTimeout(T.get(a));if(v)T.set(a,setTimeout(()=>ahead(a.getAttribute('href').slice(1)),performance.now()<3500?3500-performance.now():600))}));gl.forEach(a=>po.observe(a));sig.addEventListener('abort',()=>{po.disconnect();T.forEach(t=>clearTimeout(t))})}
  /* 「飞鱼手游」四片砸进来：不只进站播一次，每次重新露出来都重播（滑上来、点回顶部、从别的页面或标签回来、关掉弹层） */
  const wk=$('.wmk',app);if(!calm&&wk){let seen=1;const hit=()=>{seen=1;wk.classList.add('off');void wk.offsetWidth;wk.classList.remove('off');splash()},
   splash=()=>window.FX&&[0,1,2,3].forEach(i=>timers.push(setTimeout(()=>FX.drop(-.36+i*.24,1.0+(i%2)*.12,1.1),260+i*150+(gating?420:0)))),shown=()=>{const r=wk.getBoundingClientRect();return r.bottom>r.height*.5&&r.top<innerHeight};
@@ -385,6 +387,9 @@ const roll=(gid,sig)=>{const ns=$$('.bn[data-sale]',app);if(!ns.length)return;
 let tabs=()=>{};if(id===TD)trade(sig);else if(id===EV)D.title='最新活动 · 飞鱼手游';else if(id)tabs=page(id,sig,roll)||tabs;spy()};
 /* ---------- 游戏页 ---------- */
 const cache={};window.FRESH=()=>{for(const k in cache)delete cache[k]};const data=id=>cache[id]||(cache[id]=Promise.race([fetch((RT?'/':'')+'d/'+id+'.json?v='+window.VER).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}),new Promise((_,no)=>setTimeout(no,15e3,Error('慢')))]).then(window.GROW||(g=>g)).catch(e=>{delete cache[id];throw e}));
+/* 一次只取一款，眼前的先取；小图每款备前三张、总共最多 8 款，不多花玩家流量。省流量模式和慢网不备 */
+const ahead=(()=>{const Q=[],S=new Set();let on=0,c=0;const run=()=>{if(on||!Q.length)return;on=1;data(Q.pop()).then(g=>{if(g.welfare.length&&c++<8)g.welfare.slice(0,3).forEach(w=>{new Image().src=w.thumb})}).catch(()=>{}).then(()=>setTimeout(()=>{on=0;run()},150))};
+ return id=>{const net=navigator.connection||{};if(S.has(id)||net.saveData||/[23]g/.test(net.effectiveType||''))return;S.add(id);Q.push(id);run()}})();
 /* 小图都露面之后，再悄悄把清晰大图备好：点开就是清楚的。省流量模式不备 */
 const warm=(body,sig)=>{const L=$$('.pi img',body),net=navigator.connection||{};if(!L.length||net.saveData||/2g/.test(net.effectiveType||''))return;const go=()=>{if(!sig.aborted)L.forEach(i=>W(i.dataset.full))};Promise.race([Promise.all(L.map(i=>i.classList.contains('ok')?1:new Promise(r=>i.addEventListener('load',r,{once:true,signal:sig})))),new Promise(r=>timers.push(setTimeout(r,6e3)))]).then(()=>timers.push(setTimeout(go,300)))};
 const page=(id,sig,roll)=>{let x=G[id];const gi=$('#gi'),h=$('.gnm',app);const top=()=>{D.title=x.n+' · 飞鱼手游';gi.src=x.i;gi.alt=x.n;h.dataset.t=x.n;h.firstElementChild.textContent=x.n;h.style.setProperty('--n',w(x.n));$('#gl').innerHTML=x.l.split('，').map((p,i,a)=>`<span>${esc(p)}${i<a.length-1?'，':''}</span>`).join('');$('#gm').textContent=x.m||'';if(!x.q)return;const t=window.HEAD(x),iv=$('#inv');$('.stp',app).innerHTML=t.stp;iv.hidden=!t.inv;iv.innerHTML=t.inv;$('#pay1').innerHTML=t.pay;$('#vp').innerHTML=t.vp;$$('[data-q]',app).forEach(e=>e.href=x.q);
