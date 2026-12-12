@@ -267,6 +267,8 @@ const clip=async(b,t)=>{let ok=0;try{await navigator.clipboard.writeText(t);ok=1
 const copy=async(b,t)=>{const o=b.dataset.o||(b.dataset.o=b.textContent),ok=await clip(b,t);b.textContent=ok?'已复制 ✓':'请长按复制';$('#say').textContent=ok?'已复制，可直接粘贴使用。':'复制未成功，请长按文字复制。';clearTimeout(b._t);b._t=setTimeout(()=>b.textContent=o,1500)};
 /* ---------- 账号交易专区 ---------- */
 const TD='account',EV='events',PG={[TD]:['#ta','账号交易'],[EV]:['#te','最新活动']},to=e=>e&&e.scrollIntoView({behavior:sm,block:'start'});
+/* 最新活动的页签：切到哪一栏；从别处点「充值活动」进来（force）直接滚到那一栏 */
+const pane=(b,force)=>{$$('[data-tab]',b.parentElement).forEach(x=>{const y=x===b;x.classList.toggle('on',y);x.setAttribute('aria-selected',y)});let p;$$('[data-pane]',app).forEach(x=>{x.hidden=x.dataset.pane!==b.dataset.tab;if(!x.hidden)p=x});if(p&&(force||p.getBoundingClientRect().top<b.getBoundingClientRect().bottom))to(p)};
 /* 公共挂单墙：没有登录，谁打开这个网址都能看、能挂。别人刚挂的，停在这页 20 秒内自己冒出来 */
 const MK=window.MK||'market',MINE='fyMk',mine=()=>{try{return JSON.parse(localStorage.getItem(MINE)||'{}')||{}}catch(_){return {}}},keep1=m=>{try{localStorage.setItem(MINE,JSON.stringify(m))}catch(_){}};
 const api=async(p,o)=>{let j;try{j=await Promise.race([fetch(MK+p,{cache:'no-store',...o}).then(r=>r.json()),new Promise((_,no)=>setTimeout(no,3e4))])}catch(_){throw Error('网络没连上，填的内容都还在，再点一次就行；一直不行就直接发到售后群。')}if(!j.ok)throw Error(j.err||'没成功，稍后再试一次。');return j},jpost=(p,o)=>api(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});
@@ -319,7 +321,7 @@ const boot=(id,sig,timers)=>{const on=(t,f,o)=>addEventListener(t,f,{signal:sig,
  let tk=0;on('scroll',()=>{if(!tk)tk=requestAnimationFrame(()=>{tk=0;spy()})},{passive:true});
  /* 首页：上次看过、倒计时、展开榜单 */
  const rc=$('#rec');if(rc){const i=ls('fy2r').find(i=>G[i]);if(i){rc.href='#'+i;rc.innerHTML=`<em>上次看过</em><img src="${esc(G[i].i)}" alt=""><b>${esc(G[i].n)}</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m9 5 7 7-7 7"/></svg>`;rc.hidden=false}else H.classList.remove('hr')}
- const cds=$$('[data-exp]',app),ct=()=>cds.forEach(c=>{const d=+c.dataset.exp-Date.now();if(d<=0){const p=c.closest('article');if(p)p.hidden=true;return}const s=Math.floor(d/1e3),p=n=>String(n).padStart(2,'0');c.textContent='剩 '+p(Math.floor(s/3600))+':'+p(Math.floor(s/60)%60)+':'+p(s%60)});if(cds.length){ct();timers.push(setInterval(ct,1000))}
+ const cds=$$('[data-exp]',app),ct=()=>cds.forEach(c=>{const d=+c.dataset.exp-Date.now();if(d<=0){const p=c.closest('[data-act],article');if(p)p.hidden=true;return}if(c.hidden)return;const s=Math.floor(d/1e3),p=n=>String(n).padStart(2,'0');c.textContent=d>=1728e5?'剩 '+Math.floor(d/864e5)+' 天':'剩 '+p(Math.floor(s/3600))+':'+p(Math.floor(s/60)%60)+':'+p(s%60);c.classList.toggle('u',d<864e5)});if(cds.length){ct();timers.push(setInterval(ct,1000))}
  $$('.more',app).forEach(m=>m.addEventListener('click',()=>{$$('li[hidden]',m.closest('.box,.wrap')).forEach(l=>l.hidden=false);m.remove()}));
  /* 「N 人已购」滚动数字：原版逐位老虎机 + 常亮流光 + 呼吸光晕（工作台预览，演示口径） */
 const roll=(gid,sig)=>{const ns=$$('.bn[data-sale]',app);if(!ns.length)return;
@@ -419,7 +421,7 @@ const go=(id,o={})=>{if(cur===id){scrollTo({top:0,behavior:sm});return}
  const s=app.dataset.s;app.removeAttribute('data-s');if(s===(id||'home'))$$('a[href^="/"]',app).forEach(a=>{const m=/^\/([\w-]*)\/?$/.exec(a.getAttribute('href'));if(m)a.setAttribute('href','#'+(m[1]||'home'))});else app.replaceChildren($(PG[id]?PG[id][0]:id?'#tg':'#th').content.cloneNode(true));seen1(app);
  if(window.FX){FX.scene(window.SCN[id===EV?'e':id?'g':'h']);if(!id||PG[id])FX.tint(null)}
  const k=back&&keep;scrollTo({top:k?k.y:0,behavior:'instant'});if(!id)D.title=window.HT||'飞鱼手游';
- boot(id,ctl.signal,timers);if(o.at)to($('#'+o.at));
+ boot(id,ctl.signal,timers);if(o.at){const b=/^\w+$/.test(o.at)&&$(`[data-tab="${o.at}"]`,app);if(b)pane(b,1);else to($('#'+o.at))}
  if(k&&k.t!==null){const e=$$('a',app).filter(a=>a.getAttribute('href')===k.h&&a.id!=='rec')[k.i];if(e&&e.offsetParent&&k.y>0)scrollTo({top:scrollY+e.getBoundingClientRect().top-k.t,behavior:'instant'})}
  if(!o.quiet)try{if(RT){if(location.pathname!==at(id)||location.hash)history.pushState(null,'',at(id))}else if(location.hash!==at(id))location.hash=at(id)}catch(_){}
  dispatchEvent(new CustomEvent('page',{detail:id}))};
@@ -430,10 +432,13 @@ addEventListener('click',e=>{const T=e.target;if(!T.closest)return;
  const o=T.closest('[data-open]');if(o)return o.closest('#mus')?0:open(o.dataset.open);if(T.closest('[data-x]'))return close();
  if(T.closest('[data-clr]')){ls('fy2r',[]);const r=$('#rec');if(r)r.hidden=true;return lib()}
  const tw=T.closest('[data-tw]');if(tw){e.preventDefault();side(tw.dataset.tw);if(!tw.closest('.tdt'))to($('.tdt'));return}const td=T.closest('[data-td]');if(td){e.preventDefault();const k=td.dataset.td;form(k);side(k);$('#tfm').hidden=true;$('#tfp').textContent='';return to($('#form'))}const dl=deal(T);if(dl===1)return;
- const c=T.closest('[data-copy]');if(c)return copy(c,c.dataset.copy);const l=T.closest('[data-lb]');if(l)return big(+l.dataset.lb);
+ const c=T.closest('[data-copy]');if(c)return copy(c,c.dataset.copy);
+ const tb=T.closest('[data-tab]');if(tb)return pane(tb);
+ /* 一行一条：点开就地展开全文，同时只开一条；开在屏幕下半截就往上挪，让全文露出来 */
+ const xp=T.closest('[data-xp]');if(xp){const r=xp.closest('[data-act]'),open=!r.classList.contains('open');$$('[data-act].open',app).forEach(x=>{if(x===r)return;x.classList.remove('open');$(':scope>.ead',x).hidden=true;$(':scope>[data-xp]',x).setAttribute('aria-expanded','false')});r.classList.toggle('open',open);$(':scope>.ead',r).hidden=!open;xp.setAttribute('aria-expanded',open);if(open){const t=$('.eatabs',app),top=t?t.getBoundingClientRect().bottom:80,y=r.getBoundingClientRect().top;if(y<top||y>innerHeight*.55)scrollBy({top:y-top-8,behavior:sm})}return}const l=T.closest('[data-lb]');if(l)return big(+l.dataset.lb);
  const tp=T.closest('[data-tp]');if(tp){const s=tp.closest('.sec');$$('[data-tp]',s).forEach(x=>x.classList.toggle('on',x===tp));$$('[data-tpc]',s).forEach(x=>x.hidden=x.dataset.tpc!==tp.dataset.tp);return}
  const pick=k=>{$$('[data-rt]').forEach(x=>{const y=x.dataset.rt===k;x.classList.toggle('on',y);x.setAttribute('aria-selected',y)});$$('[data-rtp]').forEach(x=>x.hidden=x.dataset.rtp!==k)};const rt=T.closest('[data-rt]');if(rt)return pick(rt.dataset.rt);
- const a=T.closest('a[href^="#"]');if(!a)return;e.preventDefault();const h=a.getAttribute('href').slice(1);if(a.dataset.jump)pick(a.dataset.jump);if(h==='home'||PG[h]||G[h]){if(a.closest('.ov')&&shut()&&pad){pad=0;try{history.replaceState(null,'',at(h==='home'?'':h))}catch(_){}}return enter(h==='home'?'':h,{a,at:a.dataset.at})}if(h==='top')return scrollTo({top:0,behavior:sm});const t=D.getElementById(h);if(t){if(t.tagName==='DETAILS')t.open=true;t.scrollIntoView({behavior:sm,block:'start'})}});
+ const a=T.closest('a[href^="#"]');if(!a)return;e.preventDefault();const h=a.getAttribute('href').slice(1);if(a.dataset.jump)pick(a.dataset.jump);if(h==='home'||PG[h]||G[h]){if(a.closest('.ov')&&shut()&&pad){pad=0;try{history.replaceState(null,'',at(h==='home'?'':h))}catch(_){}}return enter(h==='home'?'':h,{a,at:a.dataset.at})}if(h==='top')return scrollTo({top:0,behavior:sm});const tq=/^\w+$/.test(h)&&$(`[data-tab="${h}"]`,app);if(tq)return pane(tq,1);const t=D.getElementById(h);if(t){if(t.tagName==='DETAILS')t.open=true;t.scrollIntoView({behavior:sm,block:'start'})}});
 addEventListener('pointerover',e=>{const a=e.target.closest&&e.target.closest('a[href^="#"]'),h=a&&a.getAttribute('href').slice(1);if(h&&G[h])data(h).then(g=>{if(e.pointerType==='mouse')g.welfare.slice(0,6).forEach(w=>{new Image().src=w.thumb})}).catch(()=>{})},{passive:true});
 addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='/'&&!/INPUT|TEXTAREA/.test(D.activeElement.tagName)){e.preventDefault();open('wall')}if(e.key==='Tab'){const o=$$('.ov').find(o=>!o.hidden);if(o){const f=$$('button,a[href],input',o).filter(n=>n.getClientRects().length),a=f[0],z=f[f.length-1];if(e.shiftKey&&D.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&D.activeElement===z){e.preventDefault();a.focus()}}}});
 addEventListener('hashchange',()=>{const p=parse();if(p!==cur&&!(location.hash&&!p&&!/^#(home|v\d)?$/.test(location.hash))){shut();go(p,{quiet:1});if(RT)history.replaceState(null,'',at(p))}});
