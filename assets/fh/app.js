@@ -193,7 +193,7 @@ window.HEAD=x=>{const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(
 
 }catch(e){setTimeout(()=>{throw e})}
 try{/* 只在正式站跑：访问统计、人数按天续涨、老收藏搬家、发布后自动换新。工作台预览不带这个文件。
-   记录格式和旧站一模一样（主站包/scripts/build.js 的 TRACK_JS），工作台数据面板不用改。
+   记录格式和旧站一模一样（主站包/scripts/track.js 的 TRACK_JS，代理页还在用），工作台数据面板不用改。
    旧站换一页就重新加载一次、记一次访问；新版不重载，所以每翻一页补记一次，口径不变。 */
 (()=>{const D=document,C=window.FYC,G=window.G;if(!C)return;
 /* ---------- 统计 ---------- */
