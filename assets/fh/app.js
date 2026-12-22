@@ -251,7 +251,8 @@ const X='target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer"'
 const w=t=>([...t].reduce((a,c)=>a+(/[\x00-\xff]/.test(c)?.6:1),0)+.4).toFixed(1);
 /* ---------- 弹层（搜索、收藏、听歌、福利大图）常驻，只初始化一次 ---------- */
 /* 弹层打开时在历史里垫一格：手机按返回只关弹层，不会底下偷偷翻页 */
-let last,pad=0;const open=id=>{const o=$('#'+id);if(!o)return;if(o.hidden)last=D.activeElement;if(id==='lib')lib();$$('.ov').forEach(x=>x.hidden=x!==o);H.style.overflow='hidden';if(!pad){pad=1;try{history.pushState({ov:1},'')}catch(_){pad=0}}const f=id==='wall'?$('#q'):$('[data-x]',o);f&&f.focus({preventScroll:true});dispatchEvent(new CustomEvent('ov',{detail:id}))},
+let last,pad=0,wallBuilt=0;const buildWall=()=>{if(wallBuilt)return;wallBuilt=1;const wh=$('#wh'),wa=$('#wa');if(wh)wh.innerHTML=(window.HOT||[]).filter(i=>G[i]).map(i=>`<li><a href="#${i}"><img src="${esc(G[i].i)}" alt="" loading="lazy" decoding="async">${esc(G[i].n)}</a></li>`).join('');if(wa)wa.innerHTML=O.map(i=>`<li><a class="ga" href="#${i}"><span class="im"><img src="${esc(G[i].i)}" alt="" loading="lazy" decoding="async"></span><b>${esc(G[i].n)}</b></a></li>`).join('');seen1($('#idle'))};
+const open=id=>{const o=$('#'+id);if(!o)return;if(o.hidden)last=D.activeElement;if(id==='lib')lib();if(id==='wall')buildWall();$$('.ov').forEach(x=>x.hidden=x!==o);H.style.overflow='hidden';if(!pad){pad=1;try{history.pushState({ov:1},'')}catch(_){pad=0}}const f=id==='wall'?$('#q'):$('[data-x]',o);f&&f.focus({preventScroll:true});dispatchEvent(new CustomEvent('ov',{detail:id}))},
  shut=()=>{if(!$$('.ov').some(o=>!o.hidden))return 0;$$('.ov').forEach(o=>o.hidden=true);H.style.overflow='';dispatchEvent(new CustomEvent('ov',{detail:''}));last&&last.isConnected&&last.focus({preventScroll:true});return 1},
  close=()=>{if(shut()&&pad){pad=0;history.back()}};
 addEventListener('popstate',()=>{pad=0;shut()});
@@ -396,22 +397,29 @@ const roll=(gid,sig)=>{const ns=$$('.bn[data-sale]',app);if(!ns.length)return;
 };
 let tabs=()=>{};if(id===TD)trade(sig);else if(id===EV)D.title='最新活动 · 飞鱼手游';else if(id)tabs=page(id,sig,roll)||tabs;spy()};
 /* ---------- 游戏页 ---------- */
-const cache={};window.FRESH=()=>{for(const k in cache)delete cache[k]};const data=id=>cache[id]||(cache[id]=Promise.race([fetch((RT?'/':'')+'d/'+id+'.json?v='+window.VER).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}),new Promise((_,no)=>setTimeout(no,15e3,Error('慢')))]).then(window.GROW||(g=>g)).catch(e=>{delete cache[id];throw e}));
+const cache={};let verDirty=0;window.FRESH=()=>{verDirty=1;for(const k in cache)delete cache[k]};const data=id=>cache[id]||(cache[id]=Promise.race([fetch((RT?'/':'')+'d/'+id+'.json?v='+window.VER).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}),new Promise((_,no)=>setTimeout(no,15e3,Error('慢')))]).then(window.GROW||(g=>g)).catch(e=>{delete cache[id];throw e}));
 /* 一次只取一款，眼前的先取；小图每款备前三张、总共最多 8 款，不多花玩家流量。省流量模式和慢网不备 */
 const ahead=(()=>{const Q=[],S=new Set();let on=0,c=0;const run=()=>{if(on||!Q.length)return;on=1;data(Q.pop()).then(g=>{if(g.welfare.length&&c++<8)g.welfare.slice(0,3).forEach(w=>{new Image().src=w.thumb})}).catch(()=>{}).then(()=>setTimeout(()=>{on=0;run()},150))};
  return id=>{const net=navigator.connection||{};if(S.has(id)||net.saveData||/[23]g/.test(net.effectiveType||''))return;S.add(id);Q.push(id);run()}})();
-/* 小图都露面之后，再悄悄把清晰大图备好：点开就是清楚的。省流量模式不备 */
-const warm=(body,sig)=>{const L=$$('.pi img',body),net=navigator.connection||{};if(!L.length||net.saveData||/2g/.test(net.effectiveType||''))return;const go=()=>{if(!sig.aborted)L.forEach(i=>W(i.dataset.full))};Promise.race([Promise.all(L.map(i=>i.classList.contains('ok')?1:new Promise(r=>i.addEventListener('load',r,{once:true,signal:sig})))),new Promise(r=>timers.push(setTimeout(r,6e3)))]).then(()=>timers.push(setTimeout(go,300)))};
-const page=(id,sig,roll)=>{let x=G[id];const gi=$('#gi'),h=$('.gnm',app);const top=()=>{D.title=x.n+' · 飞鱼手游';gi.src=x.i;gi.alt=x.n;h.dataset.t=x.n;h.firstElementChild.textContent=x.n;h.style.setProperty('--n',w(x.n));$('#gl').innerHTML=x.l.split('，').map((p,i,a)=>`<span>${esc(p)}${i<a.length-1?'，':''}</span>`).join('');$('#gm').textContent=x.m||'';if(!x.q)return;const t=window.HEAD(x),iv=$('#inv');$('.stp',app).innerHTML=t.stp;iv.hidden=!t.inv;iv.innerHTML=t.inv;$('#pay1').innerHTML=t.pay;$('#vp').innerHTML=t.vp;const ah=$('#ajs1');if(ah){ah.hidden=!t.ajs;ah.innerHTML=t.ajs||'';$$('.ajs-x',ah).forEach(x=>x.onclick=()=>x.closest('details').removeAttribute('open'))}$$('[data-q]',app).forEach(e=>e.href=x.q);
- [['data-r',x.r],['data-d',x.d],['data-p',x.p]].forEach(([k,u])=>$$('['+k+']',app).forEach(e=>{u?e.href=u:e.removeAttribute('href');e.closest('li').hidden=!u}))};top();
+/* 小图都露面之后，再悄悄把前两张清晰大图备好：点开就是清楚的。省流量模式和慢网不备 */
+const warm=(body,sig)=>{const L=$$('.pi img',body).slice(0,2),net=navigator.connection||{};if(!L.length||net.saveData||/[23]g/.test(net.effectiveType||''))return;const go=()=>{if(!sig.aborted)L.forEach(i=>W(i.dataset.full))};Promise.race([Promise.all(L.map(i=>i.classList.contains('ok')?1:new Promise(r=>i.addEventListener('load',r,{once:true,signal:sig})))),new Promise(r=>timers.push(setTimeout(r,6e3)))]).then(()=>timers.push(setTimeout(go,900)))};
+const page=(id,sig,roll)=>{let x=G[id];const gi=$('#gi'),h=$('.gnm',app);const wireAjs=()=>{const ah=$('#ajs1');if(ah)$$ ('.ajs-x',ah).forEach(b=>b.onclick=()=>b.closest('details').removeAttribute('open'))};
+ const top=()=>{D.title=x.n+' · 飞鱼手游';gi.src=x.i;gi.alt=x.n;h.dataset.t=x.n;h.firstElementChild.textContent=x.n;h.style.setProperty('--n',w(x.n));$('#gl').innerHTML=x.l.split('，').map((p,i,a)=>`<span>${esc(p)}${i<a.length-1?'，':''}</span>`).join('');$('#gm').textContent=x.m||'';if(!x.q)return;const t=window.HEAD(x),iv=$('#inv');$('.stp',app).innerHTML=t.stp;iv.hidden=!t.inv;iv.innerHTML=t.inv;$('#pay1').innerHTML=t.pay;$('#vp').innerHTML=t.vp;const ah=$('#ajs1');if(ah){ah.hidden=!t.ajs;ah.innerHTML=t.ajs||'';wireAjs()}$$('[data-q]',app).forEach(e=>e.href=x.q);
+ [['data-r',x.r],['data-d',x.d],['data-p',x.p]].forEach(([k,u])=>$$('['+k+']',app).forEach(e=>{u?e.href=u:e.removeAttribute('href');e.closest('li').hidden=!u}))};
+ const body=$('#gd'),tb=$$('.seg a',app),own=!!$('.sec,.pi',body);if(own)wireAjs();else top();
  window.FX&&FX.tint(x.h);ls('fy2r',[id,...ls('fy2r').filter(i=>i!==id)].slice(0,12));
  const fb=$('#fav'),fv=()=>{const on=ls('fy2f').includes(id);fb.classList.toggle('on',on);fb.setAttribute('aria-pressed',on)};fb.addEventListener('click',()=>{const l=ls('fy2f');ls('fy2f',l.includes(id)?l.filter(i=>i!==id):[id,...l]);fv()});fv();
- const body=$('#gd'),tb=$$('.seg a',app);let ss=[],tries=0;
- /* 正式站的网页自带攻略：资料没取到就留着原文悄悄重试，不许拿「没加载出来」把好好的内容换掉；福利图先按网页里的来，点早了也不会打开空的 */
- const own=!!$('.sec,.pi',body);wn=x.n;wel=$$('.pi img',body).map(i=>({src:i.dataset.full,thumb:i.getAttribute('src'),originalSrc:''}));
- const fill=()=>{if(!own)body.innerHTML='<p class="ldg" role="status">正在打开攻略…</p>';data(id).then(g=>{if(sig.aborted)return;if(g.x&&JSON.stringify({...G[id],...g.x})!==JSON.stringify(x)){x=Object.assign(G[id],g.x);top()}const kept=new Map($$('.pi img.ok',body).map(i=>[i.getAttribute('src'),i]));body.innerHTML=window.DT(g);$$('.pi img',body).forEach(i=>{const o=kept.get(i.getAttribute('src'));if(o)i.replaceWith(o)});seen1(body);wel=g.welfare;wn=g.name;roll(id,sig);
+ let ss=[],tries=0;
+ /* 正式站的网页自带攻略：资料没取到就留着原文悄悄重试，不许拿「没加载出来」把好好的内容换掉；
+    同版本直进时原地更新人数续涨和看图数据，绝不把 SSR 整块清空重绘（避免页面跳动、关掉刚展开的攻略）。 */
+ wn=x.n;wel=$$('.pi img',body).map(i=>({src:i.dataset.full,thumb:i.getAttribute('src'),originalSrc:''}));
+ const fill=()=>{if(!own)body.innerHTML='<p class="ldg" role="status">正在打开攻略…</p>';data(id).then(g=>{if(sig.aborted)return;const headDiff=g.x&&JSON.stringify({...G[id],...g.x})!==JSON.stringify(x);if(headDiff){x=Object.assign(G[id],g.x);top()}
+  if(own&&!verDirty){const sc=new Map();[...(g.sales||[]),...(g.tierCards||[]).flatMap(c=>c.tiers)].forEach(s=>{if(s.count!=null)sc.set(s.name,s.count)});$$('.bn[data-sale]',body).forEach(el=>{const v=sc.get(el.dataset.sale);if(v!=null)el.dataset.n=v})}
+  else{const kept=new Map($$('.pi img.ok',body).map(i=>[i.getAttribute('src'),i]));body.innerHTML=window.DT(g);$$('.pi img',body).forEach(i=>{const o=kept.get(i.getAttribute('src'));if(o)i.replaceWith(o)})}
+  seen1(body);wel=g.welfare;wn=g.name;roll(id,sig);
   const l=tb[1],at=g.welfare.length?'welfare':$('#fy-firstbuy')?'fy-firstbuy':$('#fy-welfare-packs')?'fy-welfare-packs':'';l.hidden=!at;l.textContent=at==='welfare'?'福利图':'礼包';l.setAttribute('href','#'+at);ss=tb.filter(a=>!a.hidden).map(a=>[a,$(a.getAttribute('href'))]).filter(a=>a[1]);
-  warm(body,sig);calc(body,g);spy();dispatchEvent(new CustomEvent('filled',{detail:id}))},()=>{if(sig.aborted)return;if(own){if(tries++<40)timers.push(setTimeout(fill,4e3));return}body.innerHTML='<p class="ldg">攻略没加载出来<br><button class="btn s p" type="button">再试一次</button></p>';$('button',body).onclick=fill;if(tries++<40)timers.push(setTimeout(fill,2500))})};fill();
+  warm(body,sig);calc(body,g);spy();dispatchEvent(new CustomEvent('filled',{detail:id}));
+  if(RT&&own&&!tplReady('home')){const net=navigator.connection||{};if(!net.saveData&&!/[23]g/.test(net.effectiveType||''))timers.push(setTimeout(()=>loadTpl('home').catch(()=>{}),1500))}},()=>{if(sig.aborted)return;if(own){if(tries++<40)timers.push(setTimeout(fill,4e3));return}body.innerHTML='<p class="ldg">攻略没加载出来<br><button class="btn s p" type="button">再试一次</button></p>';$('button',body).onclick=fill;if(tries++<40)timers.push(setTimeout(fill,2500))})};fill();
  return ()=>{const s=$('.seg',app);s.classList.toggle('st',s.getBoundingClientRect().top<=78);if(!ss.length)return;let c=0;ss.forEach((a,i)=>{if(a[1].getBoundingClientRect().top<=190)c=i});ss.forEach((a,i)=>a[0].classList.toggle('on',i===c))}};
 const calc=(r,g)=>$$('.calc',r).forEach(f=>{const a=$('[data-old]',f),b=$('[data-new]',f),o=$('output',f),ok=v=>/^\d{1,8}(?:\.\d{1,2})?$/.test(v),go=()=>{if(!a.value||!b.value){o.textContent='填好两个金额，就能看到预计补偿。';return}if(!ok(a.value)||!ok(b.value)){o.textContent='请填写非负人民币金额，最多两位小数。';return}const l=+a.value,n=+b.value,v=f.dataset.calc==='half-cap'?Math.min(l/2,n):l>=1000&&l<=5000&&n>=l?l:l>=5001&&n>5000?Math.min(l,n):null;o.textContent=v==null?'这个金额暂不满足转区条件，进群问客服能否转入。':'预计补偿：'+v.toFixed(2)+' 平台币。带上充值记录进群申请。'};a.addEventListener('input',go);b.addEventListener('input',go)});
 /* ---------- 悬浮回顶部：首页、游戏文档、交易专区、搜索/歌单/收藏/福利大图里都有；外圈是看到哪儿了 ---------- */
@@ -421,21 +429,30 @@ const calc=(r,g)=>$$('.calc',r).forEach(f=>{const a=$('[data-old]',f),b=$('[data
  /* 页面很长：先跳到离顶部不远，再滑上去，一下就到 */
  u.addEventListener('click',()=>{const b=box(),t=b||window,v=b?b.clientHeight:innerHeight;if((b?b.scrollTop:scrollY)>v*1.6)t.scrollTo({top:v*1.2,behavior:'instant'});t.scrollTo({top:0,behavior:sm});u.blur()})}
 /* ---------- 翻页：不跳走、不重载，歌一直放 ---------- */
-let cur=null,ctl,timers=[],keep=null;
+const TPL_KEY={home:'h',[EV]:'e',[TD]:'a'},TPL_SEL={home:'#th',[EV]:'#te',[TD]:'#ta'};
+const tplCache={},tplPend={};
+const tplReady=k=>!!(tplCache[k]||$(TPL_SEL[k]));
+const loadTpl=k=>{if(tplCache[k])return Promise.resolve(tplCache[k]);const el=$(TPL_SEL[k]);if(el)return Promise.resolve(tplCache[k]=el.content);const u=window.TPL&&window.TPL[TPL_KEY[k]];if(!u)return Promise.reject(Error('缺模板'));return tplPend[k]||(tplPend[k]=Promise.race([fetch(u).then(r=>{if(!r.ok)throw Error(r.status);return r.text()}),new Promise((_,no)=>setTimeout(no,15e3,Error('慢')))]).then(html=>{const t=D.createElement('template');t.innerHTML=html;return (tplCache[k]=t.content)}).finally(()=>{delete tplPend[k]}))};
+let cur=null,ctl,timers=[],keep=null,navSeq=0;
 const parse=()=>{const h=location.hash.replace(/^#(?:t[\d.]+-)?(?:v\d-?)?/,'');if(G[h]||PG[h])return h;const p=RT&&h!=='home'?location.pathname.split('/')[1]:'';return G[p]||PG[p]?p:''};
-const go=(id,o={})=>{if(cur===id){scrollTo({top:0,behavior:sm});return}
- if(cur===''){const l=$$('a',app).filter(a=>a.getAttribute('href')==='#'+id&&a.id!=='rec'),i=Math.max(0,l.indexOf(o.a)),e=l[i];keep={y:scrollY,h:'#'+id,i,t:e&&e.offsetParent?e.getBoundingClientRect().top:null}}const back=cur&&!id;if(ctl)ctl.abort();timers.forEach(t=>{clearInterval(t);clearTimeout(t)});timers=[];ctl=new AbortController();cur=id;
- H.style.overflow='';H.classList.toggle('gp',!!id);/* 正式站的网页里已经带着内容，第一次进来直接用，不重画 */
- const s=app.dataset.s;app.removeAttribute('data-s');if(s===(id||'home'))$$('a[href^="/"]',app).forEach(a=>{const m=/^\/([\w-]*)\/?$/.exec(a.getAttribute('href'));if(m)a.setAttribute('href','#'+(m[1]||'home'))});else app.replaceChildren($(PG[id]?PG[id][0]:id?'#tg':'#th').content.cloneNode(true));seen1(app);
+const mount=(id,o,frag)=>{if(cur===''){const l=$$('a',app).filter(a=>a.getAttribute('href')==='#'+id&&a.id!=='rec'),i=Math.max(0,l.indexOf(o.a)),e=l[i];keep={y:scrollY,h:'#'+id,i,t:e&&e.offsetParent?e.getBoundingClientRect().top:null}}const back=cur&&!id;if(ctl)ctl.abort();timers.forEach(t=>{clearInterval(t);clearTimeout(t)});timers=[];ctl=new AbortController();cur=id;
+ H.style.overflow='';H.classList.toggle('gp',!!id);/* 正式站的网页里已经带着内容，第一次进来直接用，不重画，顺手收入内存模板缓存 */
+ const s=app.dataset.s;app.removeAttribute('data-s');if(s===(id||'home')){$$('a[href^="/"]',app).forEach(a=>{const m=/^\/([\w-]*)\/?$/.exec(a.getAttribute('href'));if(m)a.setAttribute('href','#'+(m[1]||'home'))});if(TPL_KEY[s]&&!tplCache[s]){const t=D.createElement('template'),id0=t.content.ownerDocument;for(const n of app.childNodes)t.content.append(id0.importNode(n,true));tplCache[s]=t.content}}else if(frag)app.replaceChildren(frag.cloneNode(true));else app.replaceChildren($(PG[id]?PG[id][0]:id?'#tg':'#th').content.cloneNode(true));seen1(app);
  if(window.FX){FX.scene(window.SCN[id===EV?'e':id?'g':'h']);if(!id||PG[id])FX.tint(null)}
  const k=back&&keep;scrollTo({top:k?k.y:0,behavior:'instant'});if(!id)D.title=window.HT||'飞鱼手游';
  boot(id,ctl.signal,timers);if(o.at){const b=/^\w+$/.test(o.at)&&$(`[data-tab="${o.at}"]`,app);if(b)pane(b,1);else to($('#'+o.at))}
  if(k&&k.t!==null){const e=$$('a',app).filter(a=>a.getAttribute('href')===k.h&&a.id!=='rec')[k.i];if(e&&e.offsetParent&&k.y>0)scrollTo({top:scrollY+e.getBoundingClientRect().top-k.t,behavior:'instant'})}
  if(!o.quiet)try{if(RT){if(location.pathname!==at(id)||location.hash)history.pushState(null,'',at(id))}else if(location.hash!==at(id))location.hash=at(id)}catch(_){}
  dispatchEvent(new CustomEvent('page',{detail:id}))};
+const go=(id,o={})=>{if(cur===id){scrollTo({top:0,behavior:sm});return}
+ const seq=++navSeq,tk=id?PG[id]?id:'':'home',s=app.dataset.s;
+ if(s===(id||'home')||!tk)return mount(id,o,null);
+ if(tplCache[tk])return mount(id,o,tplCache[tk]);
+ const el=$(TPL_SEL[tk]);if(el)return mount(id,o,(tplCache[tk]=el.content));
+ loadTpl(tk).then(frag=>{if(seq===navSeq)mount(id,o,frag)},()=>{if(seq===navSeq&&RT)location.href=at(id)})};
 /* 进专区先换场：两片黑鳍从两边合拢，中间闪出专区名，再一下撕开——底下已经是另一个世界。返回、手机后退不拦，直接回 */
-let gating=0;const enter=(id,o)=>{const g=$('#gate');if(calm||!PG[id]||cur===id)return go(id,o);if(gating)return;gating=1;const b=$('b',g);b.dataset.t=$('i',b).textContent=PG[id][1];g.className='';g.hidden=false;void g.offsetWidth;g.className='in';
- setTimeout(()=>{H.style.setProperty('--gd','.42s');go(id,{...o,gate:1});const open=()=>{g.className='in out';setTimeout(()=>{g.hidden=true;g.className='';gating=0;H.style.removeProperty('--gd')},620)};requestAnimationFrame(()=>setTimeout(open,170))},360)};
+let gating=0;const enter=(id,o)=>{const g=$('#gate');if(calm||!PG[id]||cur===id)return go(id,o);if(gating)return;gating=1;const seq=++navSeq,tp=loadTpl(id).catch(()=>null);const b=$('b',g);b.dataset.t=$('i',b).textContent=PG[id][1];g.className='';g.hidden=false;void g.offsetWidth;g.className='in';
+ setTimeout(()=>{tp.then(frag=>{const open=()=>{g.className='in out';setTimeout(()=>{g.hidden=true;g.className='';gating=0;H.style.removeProperty('--gd')},620)};if(seq!==navSeq)return open();H.style.setProperty('--gd','.42s');if(frag)mount(id,{...o,gate:1},frag);else if(RT)return location.href=at(id);requestAnimationFrame(()=>setTimeout(open,170))})},360)};
 addEventListener('click',e=>{const T=e.target;if(!T.closest)return;
  const o=T.closest('[data-open]');if(o)return o.closest('#mus')?0:open(o.dataset.open);if(T.closest('[data-x]'))return close();
  if(T.closest('[data-clr]')){ls('fy2r',[]);const r=$('#rec');if(r)r.hidden=true;return lib()}
@@ -557,7 +574,8 @@ var failedKey='fy-music-unavailable-v1',failedTTL=30*60*1000;
 try{var cache=JSON.parse(localStorage.getItem(failedKey)||'{}');ids.forEach(function(id){if(Number.isFinite(cache[id])&&Date.now()-cache[id]<failedTTL)failed[id]=cache[id];});}catch(e){}
 root.querySelectorAll('[data-music-track]').forEach(function(b){if(!ids.includes(b.dataset.musicTrack))b.remove();});
 if(!tracks.length){status.textContent='暂时没有可播放的歌曲';play.disabled=true;return;}
-var audio=document.createElement('audio'),warm=document.createElement('audio');audio.controls=true;audio.preload='auto';audio.setAttribute('playsinline','');audio.setAttribute('aria-label','音乐播放、暂停与进度');warm.preload='auto';host.replaceChildren(audio);
+var silentInit=false;try{silentInit=localStorage.getItem('fyMusAuto')==='off'||!!(navigator.connection&&navigator.connection.saveData);}catch(e){}
+var audio=document.createElement('audio'),warm=document.createElement('audio');audio.controls=true;audio.preload=silentInit?'none':'auto';audio.setAttribute('playsinline','');audio.setAttribute('aria-label','音乐播放、暂停与进度');warm.preload='auto';host.replaceChildren(audio);
 if(window.FYMusicMonitor)window.FYMusicMonitor.attach(root,audio);var wave=window.FYMusicWave?window.FYMusicWave.attach(root,audio):null;
 var lyricBox=root.querySelector('.fy-lyrics'),lyricText=lyricBox&&lyricBox.querySelector('.fy-lyric-line'),lyricCues=[],lyricIndex=-1,lyricAbort;
 function paintLyric(){if(!lyricBox||!window.FYMusicLyrics)return;var index=window.FYMusicLyrics.current(lyricCues,audio.currentTime);if(index===lyricIndex)return;lyricIndex=index;lyricBox.hidden=index<0;lyricText.textContent=index<0?'':lyricCues[index].text;}
@@ -579,7 +597,7 @@ function clear(){clearTimeout(timer);clearTimeout(warmTimer);recovery.hidden=tru
 function unavailable(id){return failed[id]&&Date.now()-failed[id]<failedTTL;}
 function rememberFailure(){failed[selected.id]=Date.now();try{localStorage.setItem(failedKey,JSON.stringify(failed));}catch(e){}root.querySelectorAll('[data-music-track]').forEach(function(b){if(b.dataset.musicTrack===selected.id){b.setAttribute('data-music-unavailable','true');b.title='音源暂不可用，稍后可重试';}});}
 function chooseRandom(){var pool=ids.filter(function(id){return !unavailable(id);});if(!pool.length)return false;var picked=shuffle.next(pool,read());save(picked.state);selected=tracks.find(function(t){return t.id===picked.id;});label();return true;}
-function prepare(){revision++;clear();audio.pause();audio.src=mediaUrl(selected);audio.load();lastProgress=0;progressAt=Date.now();loadLyric();if(wave)wave.track(selected);state('preparing','随机首曲 · '+selected.name);}
+function prepare(defer){revision++;clear();audio.pause();audio.src=mediaUrl(selected);if(!defer){audio.preload='auto';audio.load();}lastProgress=0;progressAt=Date.now();loadLyric();if(wave)wave.track(selected);state(defer?'ready':'preparing','随机首曲 · '+selected.name);}
 function shuffleList(){var list=root.querySelector('.fy-music-tracks'),previous=Array.from(list.children),order=previous.slice();for(var i=order.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),item=order[i];order[i]=order[j];order[j]=item;}if(order.length>1&&order.every(function(b,i){return b===previous[i];})){order.push(order.shift());}var fragment=document.createDocumentFragment();order.forEach(function(b){fragment.appendChild(b);});list.appendChild(fragment);}
 function setPanel(open){if(open){shuffleList();panel.scrollTop=0;}panel.hidden=!open;if(wave)wave.setExpanded(open);toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',open?'收起歌单与播放控制':'展开歌单与播放控制');toggle.textContent=open?'收起':'展开';}
 function giveUp(message){clear();wanted=false;audio.pause();state('error',message||'连接暂时失败，点击重试或换一首');recovery.hidden=false;}
@@ -587,7 +605,7 @@ function fail(){if(failureRevision===revision)return;failureRevision=revision;cl
 // A play promise can remain pending even with readyState >= 3. Also detect
 // stalled playback from actual progress, rather than checking readyState alone.
 function watchdog(){clearTimeout(timer);var current=revision;timer=setTimeout(function(){if(current!==revision||!wanted)return;if(!audio.paused&&audio.currentTime>lastProgress+.01){lastProgress=audio.currentTime;progressAt=Date.now();}if(audio.paused||Date.now()-progressAt>=5500)fail();else watchdog();},6000);}
-function start(resetFailures){if(resetFailures!==false){failures=0;attemptStarted=Date.now();if(root.dataset.musicState==='error'||audio.error||unavailable(selected.id)){if(!chooseRandom()){failed={};try{localStorage.removeItem(failedKey);}catch(e){}chooseRandom();}prepare();}}wanted=true;recovery.hidden=true;progressAt=Date.now();state('loading','正在连接 · '+selected.name);watchdog();var current=revision,promise;try{promise=audio.play();}catch(e){fail();return;}if(promise&&promise.catch)promise.catch(function(e){if(!wanted||current!==revision)return;if(e.name==='AbortError')return;if(e.name==='NotAllowedError'){wanted=false;clear();state('paused','点击播放即可继续');}else fail();});}
+function start(resetFailures){audio.preload='auto';if(resetFailures!==false){failures=0;attemptStarted=Date.now();if(root.dataset.musicState==='error'||audio.error||unavailable(selected.id)){if(!chooseRandom()){failed={};try{localStorage.removeItem(failedKey);}catch(e){}chooseRandom();}prepare();}}wanted=true;recovery.hidden=true;progressAt=Date.now();state('loading','正在连接 · '+selected.name);watchdog();var current=revision,promise;try{promise=audio.play();}catch(e){fail();return;}if(promise&&promise.catch)promise.catch(function(e){if(!wanted||current!==revision)return;if(e.name==='AbortError')return;if(e.name==='NotAllowedError'){wanted=false;clear();state('paused','点击播放即可继续');}else fail();});}
 function pause(){wanted=false;clear();audio.pause();state('paused','已暂停 · '+selected.name);}
 function warmNext(){clearTimeout(warmTimer);warmTimer=setTimeout(function(){if(!wanted||document.hidden||(navigator.connection&&navigator.connection.saveData))return;var data=read(),nextId=data&&data.remaining&&data.remaining[0];var next=tracks.find(function(t){return t.id===nextId&&!failed[t.id];});if(next){warm.src=mediaUrl(next);warm.load();}},1200);}
 audio.addEventListener('loadedmetadata',function(){if(Number.isFinite(audio.duration)&&audio.duration>0&&audio.duration*1000<selected.durationMs*.9){fail();}});
@@ -608,7 +626,7 @@ root.querySelector('[data-music-next]').addEventListener('click',function(){if(!
 root.querySelectorAll('[data-music-track]').forEach(function(b){b.addEventListener('click',function(){var track=tracks.find(function(t){return t.id===b.dataset.musicTrack;});if(!track)return;if(selected.id===track.id){if(!wanted)start();return;}selected=track;save(shuffle.remember(ids,read(),track.id));label();prepare();start();});});
 window.addEventListener('pagehide',function(){resumeAfterRestore=wanted;pause();warm.removeAttribute('src');warm.load();setPanel(false);});
 window.addEventListener('pageshow',function(e){if(e.persisted){setPanel(false);label();if(resumeAfterRestore){resumeAfterRestore=false;start(false);}else state(audio.currentTime>0?'paused':'ready',(audio.currentTime>0?'已暂停 · ':'随机首曲 · ')+selected.name);}});
-if(!chooseRandom()){selected=tracks[0];label();giveUp('音源暂时不可用，点击重试');}else prepare();
+if(!chooseRandom()){selected=tracks[0];label();giveUp('音源暂时不可用，点击重试');}else prepare(silentInit);
 })();
 
 }catch(e){setTimeout(()=>{throw e})}
