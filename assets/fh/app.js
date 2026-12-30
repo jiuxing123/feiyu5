@@ -722,7 +722,7 @@ var kSlots=kRows.map(function(row){
 var allTracks=JSON.parse(root.querySelector('#fy-music-tracks').textContent),tracks=allTracks.filter(function(t){return t.available!==false;}),ids=tracks.map(function(t){return t.id;}),globalIds=tracks.filter(function(t){return !!t.g;}).map(function(t){return t.id;}),globalSet={};
 globalIds.forEach(function(id){globalSet[id]=1;});
 var shuffle=window.FYMusicShuffle,key='fy-music-shuffle-v1',loopKey='fy-music-loop-v1',regionKey='fy-music-region-v1',memory,selected,wanted=false,failures=0,failed={},timer,warmTimer,revision=0,resumeAfterRestore=false,failureRevision=-1,attemptStarted=0,lastProgress=0,progressAt=0;
-var loopOne=false,floatOn=false,overseas=false,activeChart='',chartPool='';
+var loopOne=false,floatOn=true,overseas=false,activeChart='',chartPool='';
 try{loopOne=localStorage.getItem(loopKey)==='one';}catch(e){}
 try{if(typeof sessionStorage!=='undefined'&&sessionStorage.getItem(regionKey)==='global'&&globalIds.length)overseas=true;}catch(e){}
 if(charts.length)activeChart=(overseas&&charts.some(function(c){return c.id==='global';}))?'global':charts[0].id;
@@ -1073,7 +1073,7 @@ if(loopBtn)loopBtn.addEventListener('click',function(){
   try{localStorage.setItem(loopKey,loopOne?'one':'shuffle');}catch(e){}
   syncLoopUI();
 });
-/* 主页字幕默认收起、退出页面再回来仍默认收起（仅保存在内存，绝不写死到 localStorage） */
+/* 主页字幕每次进站默认打开（逼格拉满），玩家当次可手动关掉；退出再回来重新默认打开（绝不写死 localStorage 锁闭） */
 if(floatBtn)floatBtn.addEventListener('click',function(){
   floatOn=!floatOn;
   syncFloatUI();
@@ -1196,7 +1196,26 @@ if(chartPlayBtn)chartPlayBtn.addEventListener('click',function(){
 function read(){try{return JSON.parse(localStorage.getItem(key))||memory;}catch(e){return memory;}}
 function save(state){memory=state;try{localStorage.setItem(key,JSON.stringify(state));}catch(e){}}
 function mediaUrl(t){return 'https://music.163.com/song/media/outer/url?id='+encodeURIComponent(t.id)+'.mp3';}
-function state(name,message){root.dataset.musicState=name;status.textContent=message;status.title=selected.name+' · '+selected.artist;root.classList.toggle('is-active',wanted);var resume=name!=='error'&&audio.currentTime>0&&!audio.ended;play.textContent=wanted?'Ⅱ 暂停':name==='error'?'▶ 重试':resume?'▶ 继续':'▶ 播放';play.setAttribute('aria-label',wanted?'暂停音乐':resume?'继续播放音乐':'播放音乐');updateFloatBar();}
+function syncMediaSession(){
+  try{
+    if(typeof navigator==='undefined'||!('mediaSession' in navigator)||!navigator.mediaSession)return;
+    if(typeof MediaMetadata==='function'&&selected){
+      var artUrl='';
+      var ic=document.querySelector&&document.querySelector('link[rel="apple-touch-icon"],link[rel="icon"]');
+      if(ic&&ic.href)artUrl=ic.href;
+      else if(ic&&ic.getAttribute&&ic.getAttribute('href'))artUrl=new URL(ic.getAttribute('href'),location.origin+'/').href;
+      var artwork=artUrl?[{src:artUrl,sizes:'512x512',type:/\.png(?:$|\?)/i.test(artUrl)?'image/png':'image/jpeg'}]:[];
+      navigator.mediaSession.metadata=new MediaMetadata({
+        title:selected.name||'听歌逛游戏',
+        artist:selected.artist||'飞鱼手游',
+        album:'飞鱼手游 · 听歌逛游戏',
+        artwork:artwork
+      });
+    }
+    navigator.mediaSession.playbackState=wanted?'playing':'paused';
+  }catch(e){}
+}
+function state(name,message){root.dataset.musicState=name;status.textContent=message;status.title=selected.name+' · '+selected.artist;root.classList.toggle('is-active',wanted);var resume=name!=='error'&&audio.currentTime>0&&!audio.ended;play.textContent=wanted?'Ⅱ 暂停':name==='error'?'▶ 重试':resume?'▶ 继续':'▶ 播放';play.setAttribute('aria-label',wanted?'暂停音乐':resume?'继续播放音乐':'播放音乐');updateFloatBar();syncMediaSession();}
 function label(){root.dataset.musicTrack=selected.id;root.querySelectorAll('[data-music-track]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.musicTrack===selected.id));});}
 function clear(){clearTimeout(timer);clearTimeout(warmTimer);recovery.hidden=true;}
 function unavailable(id){return failed[id]&&Date.now()-failed[id]<failedTTL;}
@@ -1282,8 +1301,16 @@ toggle.addEventListener('click',function(){setPanel(panel.hidden);});
 retry.addEventListener('click',function(){failed={};try{localStorage.removeItem(failedKey);}catch(e){}failures=0;chooseRandom();prepare();start();});
 root.querySelector('[data-music-next]').addEventListener('click',function(){if(!chooseRandom()){giveUp();return;}prepare();start();});
 root.querySelectorAll('[data-music-track]').forEach(function(b){b.addEventListener('click',function(){var track=tracks.find(function(t){return t.id===b.dataset.musicTrack;});if(!track)return;if(selected.id===track.id){if(!wanted)start();return;}selected=track;save(shuffle.remember(ids,read(),track.id));label();prepare();start();});});
-window.addEventListener('pagehide',function(){resumeAfterRestore=wanted;floatOn=false;syncFloatUI();pause();warm.removeAttribute('src');warm.load();setPanel(false);});
-window.addEventListener('pageshow',function(e){if(e.persisted){floatOn=false;syncFloatUI();setPanel(false);label();if(resumeAfterRestore){resumeAfterRestore=false;start(false);}else state(audio.currentTime>0?'paused':'ready',(audio.currentTime>0?'已暂停 · ':'随机首曲 · ')+selected.name);}});
+window.addEventListener('pagehide',function(){resumeAfterRestore=wanted;floatOn=true;syncFloatUI();pause();warm.removeAttribute('src');warm.load();setPanel(false);});
+window.addEventListener('pageshow',function(e){if(e.persisted){floatOn=true;syncFloatUI();setPanel(false);label();if(resumeAfterRestore){resumeAfterRestore=false;start(false);}else state(audio.currentTime>0?'paused':'ready',(audio.currentTime>0?'已暂停 · ':'随机首曲 · ')+selected.name);}});
+try{
+  if(typeof navigator!=='undefined'&&'mediaSession' in navigator&&navigator.mediaSession&&typeof navigator.mediaSession.setActionHandler==='function'){
+    navigator.mediaSession.setActionHandler('play',function(){if(!wanted)start();});
+    navigator.mediaSession.setActionHandler('pause',function(){if(wanted)pause();});
+    navigator.mediaSession.setActionHandler('nexttrack',function(){if(!chooseRandom()){giveUp();return;}prepare();start();});
+    navigator.mediaSession.setActionHandler('previoustrack',function(){if(!chooseRandom()){giveUp();return;}prepare();start();});
+  }
+}catch(e){}
 if(charts.length)applyChart(activeChart);
 syncLoopUI();syncFloatUI();
 if(!chooseRandom()){selected=tracks[0];label();giveUp('音源暂时不可用，点击重试');}else prepare(silentInit);
