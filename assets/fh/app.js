@@ -233,19 +233,14 @@ const deck=g=>{if(!g)return '';const tiers=collectTiers(g),vc=validCodes(g),topC
  return pair+util+strip};
 window.M4={isExp,parsePrice,priceTxt,tierKind,spendGroup,validCodes,payUrl,collectTiers,extractCrown,crownCard,deck};
 return g=>crownRoad(g)+routes(g)+first(g)+lucky(g)+codes(g)+gallery(g)+packs(g)+sums(g)+topics(g)+guide(g)+help(g)})();
-/* 游戏页顶部：步骤、邀请码、充值、找客服。只拼文字，不碰页面——发布时也用它先把内容写进网页 */
+/* 游戏页顶部：邀请码、找客服、爱加速攻略。只拼文字，不碰页面——发布时也用它先把内容写进网页 */
 window.HEAD=x=>{const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'),X='target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer"';
- const b=(u,l,c='btn p')=>`<a class="${c}" href="${esc(u)}" ${X}>${esc(l)}</a>`,S=[],reg=x.r?[x.rl||'注册账号',x.rs||'使用本页注册地址',b(x.r,x.rl&&[...x.rl].length<=4?x.rl:'注册账号')]:x.ri?['游戏内注册','下载安装后按游戏内提示注册','']:x.nr?['下载注册一体','无需单独打开注册页','']:['注册入口整理中','联系售后群获取当前入口',''],dl=[x.dl||'下载游戏',x.ds||(x.d?'安装说明以下载页为准':x.di?'按下方攻略指引 · 注册登录后到玩家中心下载':'下载方式见下方攻略说明'),x.d?b(x.d,x.dl&&[...x.dl].length<=4?x.dl:'下载游戏'):''];
- x.r?S.push(reg,dl):S.push(dl,reg);if(x.bk)S.splice(S.indexOf(dl)+1,0,[x.bkl||'备用下载',x.bks||'主下载打不开就换这条通道',b(x.bk,x.bkl||'备用下载','btn'),1]);
- if(x.k)S.push(['进服后领取福利',`兑换码 <i>${esc(x.k)}</i>${x.kn>1?`，<a href="#cdk">共 ${x.kn} 个</a>`:''}`,`<button class="btn" type="button" data-copy="${esc(x.k)}">复制</button>`]);
- let no=0;const stp=S.map(s=>`<li${s[2]?'':' class="nb"'}>${s[3]?'<span></span>':`<span class="mt" style="--n:1" data-t="${++no}"><i>${no}</i></span>`}<div><b>${esc(s[0])}</b><small>${/^兑换码 <i>/.test(s[1])?s[1]:esc(s[1])}</small></div>${s[2]}</li>`).join('');
  const warnSvg='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ff3b30" stroke="#ffb4a8" stroke-width="1" stroke-linejoin="round" d="M10.3 3.3 1.7 18.2a2 2 0 0 0 1.7 3h17.2a2 2 0 0 0 1.7-3L13.7 3.3a2 2 0 0 0-3.4 0Z"/><path fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" d="M12 9.2v4.6"/><circle cx="12" cy="17.2" r="1.35" fill="#fff"/></svg>';
  const warn=solo=>`<div class="fy-warn${solo?' solo':''}" role="note"><div class="fy-wh"><i class="fy-wi">${warnSvg}</i><em class="fy-wb">重点提醒</em></div><div class="fy-wt"><strong>请在本网站注册，其他地方注册无售后！</strong><strong>充值前请找客服查询是否本站注册！</strong></div></div>`;
  const inv=(x.v?`<div class="mv-inv-main"><div class="mv-inv-top"><span>本服邀请码</span><b>${esc(x.v)}</b></div><em class="mv-guard-tag">售后凭证 · 注册前先复制上方邀请码</em></div><button class="btn s p" type="button" data-copy="${esc(x.v)}">复制邀请码</button>${warn(0)}`:warn(1))+(x.vm.length?`<small>攻略中的推广 / 邀请信息：${x.vm.map(v=>`<button type="button" class="copy-value" data-copy="${esc(v[1])}">复制 ${esc(v[0])} ${esc(v[1])}</button>`).join('')}</small>`:'');
- const pay=x.p?`<a class="btn pay" href="${esc(x.p)}" ${X}>${esc(x.pl||'立即充值')}</a>${x.ps?`<small>${esc(x.ps)}</small>`:''}`:`<p>${x.pi?'<b>游戏内充值</b>　本服游戏内直充 · 按游戏内提示操作':'<b>充值入口整理中</b>　联系售后群获取当前说明'}</p>`;
  const vp=`链接打不开？<a href="${esc(x.q)}" ${X}>进群找客服</a>${x.vp?`<br>页面打不开／游戏下载不了？<a href="${esc(x.vp)}" ${X}>下载爱加速</a>`:''}`;
  const ajs=x.vp?`<details class="ajs"><summary><span class="at">爱加速使用攻略 · 打不开就照这个来</span><span class="tg" aria-hidden="true"></span></summary><p class="ajs-tip"><b>免费用，不用充钱</b>：爱加速每天有 20 分钟免费使用时间，每天都能用。咱们只是换个线路把页面打开，20 分钟完全够用，不用花钱买套餐。</p><ol><li>点上面「下载爱加速」，下载并安装爱加速 App，<b>安卓、苹果都有</b>。</li><li>打开爱加速，注册并登录自己的账号。</li><li>在线路列表里选一条「<b>国内</b>」线路，点连接。</li><li>连接成功后<b>回到本页面</b>，重新点「注册」或「下载游戏」按钮。</li><li>一条线路打不开就<b>换另一条再试</b>，多换几条基本都能解决。</li><li>还是不行：进群找客服，<b>报游戏名</b>协助处理。</li></ol><button class="ajs-x btn s" type="button">收起攻略</button></details>`:'';
- return {stp,inv,pay,vp,ajs}};
+ return {inv,vp,ajs}};
 
 }catch(e){setTimeout(()=>{throw e})}
 try{/* 只在正式站跑：访问统计、人数按天续涨、老收藏搬家、发布后自动换新。工作台预览不带这个文件。
@@ -439,13 +434,12 @@ const boot=(id,sig,timers)=>{const on=(t,f,o)=>addEventListener(t,f,{signal:sig,
   splash=()=>window.FX&&[0,1,2,3].forEach(i=>timers.push(setTimeout(()=>FX.drop(-.36+i*.24,1.0+(i%2)*.12,1.1),260+i*150+(gating?420:0)))),shown=()=>{const r=wk.getBoundingClientRect();return r.bottom>r.height*.5&&r.top<innerHeight};
   const wo=new IntersectionObserver(es=>{const r=es[es.length-1].intersectionRatio;if(r<.02){seen=0;wk.classList.add('off')}else if(r>=.45&&!seen)hit()},{threshold:[0,.02,.45]});wo.observe(wk);sig.addEventListener('abort',()=>wo.disconnect());const wi=$('img',wk);if(wi.complete&&wi.naturalWidth>1)splash();else{wk.classList.add('off');const rdy=()=>{if(wi.naturalWidth<2)return;wi.removeEventListener('load',rdy);if(shown())hit();else seen=0};wi.addEventListener('load',rdy,{signal:sig})}
   on('ov',e=>{if(!e.detail&&shown())hit()});D.addEventListener('visibilitychange',()=>{if(!D.hidden&&shown())hit()},{signal:sig})}
- const bar=$('.bar',app),mark=$('.fs',app),rail=$('.rail',app),cb=$$('[data-cat]',app),cs=cb.map(b=>$('#c'+b.dataset.cat));let cur=-1,lock=0;
+ const bar=$('.bar',app),rail=$('.rail',app),cb=$$('[data-cat]',app),cs=cb.map(b=>$('#c'+b.dataset.cat));let cur=-1,lock=0;
  const set=c=>{if(c===cur)return;cur=c;cb.forEach((b,i)=>b.classList.toggle('on',i===c));const b=cb[c];rail.scrollTo({top:b.offsetTop-rail.clientHeight/2+30,behavior:sm})};
  cb.forEach((b,i)=>b.addEventListener('click',()=>{lock=performance.now()+900;set(i);cs[i].scrollIntoView({behavior:sm,block:'start'})}));
- spy=()=>{const scOn=mark?mark.getBoundingClientRect().bottom<70:scrollY>24;bar.classList.toggle('on',scOn);H.classList.toggle('sc',scOn);if(cb.length&&performance.now()>lock){let c=0;cs.forEach((s,i)=>{if(s.getBoundingClientRect().top<=124)c=i});set(c)}if(id&&!PG[id])tabs()};
+ spy=()=>{const scOn=scrollY>24;bar.classList.toggle('on',scOn);H.classList.toggle('sc',scOn);if(cb.length&&performance.now()>lock){let c=0;cs.forEach((s,i)=>{if(s.getBoundingClientRect().top<=124)c=i});set(c)}if(id&&!PG[id])tabs()};
  let tk=0;on('scroll',()=>{if(!tk)tk=requestAnimationFrame(()=>{tk=0;spy()})},{passive:true});
- /* 首页：上次看过、倒计时、展开榜单 */
- const rc=$('#rec');if(rc){const i=ls('fy2r').find(i=>G[i]);if(i){rc.href='#'+i;rc.innerHTML=`<em>上次看过</em><img src="${esc(G[i].i)}" alt=""><b>${esc(G[i].n)}</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m9 5 7 7-7 7"/></svg>`;rc.hidden=false}else H.classList.remove('hr')}
+ /* 首页：倒计时、展开榜单 */
  const cds=$$('[data-exp]',app),ct=()=>cds.forEach(c=>{const d=+c.dataset.exp-Date.now();if(d<=0){const p=c.closest('[data-act],article');if(p)p.hidden=true;return}if(c.hidden)return;const s=Math.floor(d/1e3),p=n=>String(n).padStart(2,'0');c.textContent=d>=1728e5?'剩 '+Math.floor(d/864e5)+' 天':'剩 '+p(Math.floor(s/3600))+':'+p(Math.floor(s/60)%60)+':'+p(s%60);c.classList.toggle('u',d<864e5)});if(cds.length){ct();timers.push(setInterval(ct,1000))}
  $$('.more',app).forEach(m=>m.addEventListener('click',()=>{$$('li[hidden]',m.closest('.box,.wrap')).forEach(l=>l.hidden=false);m.remove()}));
  /* 「N 人已购」滚动数字：原版逐位老虎机 + 常亮流光 + 呼吸光晕 + 全部档位/充值钮点击实时+1同步 */
@@ -516,7 +510,7 @@ const page=(id,sig,roll)=>{let x=G[id];const gi=$('#gi'),h=$('.gnm',app);const w
  const top=()=>{D.title=x.n+' · 飞鱼手游';gi.src=x.i;gi.alt=x.n;h.dataset.t=x.n;h.firstElementChild.textContent=x.n;h.style.setProperty('--n',w(x.n));$('#gl').innerHTML=x.l.split('，').map((p,i,a)=>`<span>${esc(p)}${i<a.length-1?'，':''}</span>`).join('');$('#gm').textContent=x.m||'';
   const ghb=$('#ghb',app),ghbi=$('#ghbi',app);if(ghb){const bp=window.BP&&window.BP[id],ph=window.BPH&&window.BPH[id],art=bp||x.i;ghb.classList.toggle('soft',!bp);ghb.style.backgroundImage=ph?`url("${ph}")`:'';if(ghbi&&ghbi.getAttribute('src')!==art){ghbi.classList.remove('ok');ghbi.src=art;seen1(ghb)}}
   const hc=$('#hcta',app);if(hc){const cs=[x.r&&`<a class="c1" href="${esc(x.r)}" ${X}>注册账号</a>`,x.d&&`<a class="c2" href="${esc(x.d)}" ${X}>下载游戏</a>`].filter(Boolean);hc.classList.toggle('one',Boolean(x.r)^Boolean(x.d));hc.hidden=!cs.length;hc.innerHTML=cs.join('')}
-  if(!x.q)return;const t=window.HEAD(x),iv=$('#inv');$('.stp',app).innerHTML=t.stp;iv.hidden=!t.inv;iv.innerHTML=t.inv;$('#pay1').innerHTML=t.pay;$('#vp').innerHTML=t.vp;const ah=$('#ajs1');if(ah){ah.hidden=!t.ajs;ah.innerHTML=t.ajs||'';wireAjs()}$$('[data-q]',app).forEach(e=>e.href=x.q);
+  if(!x.q)return;const t=window.HEAD(x),iv=$('#inv');iv.hidden=!t.inv;iv.innerHTML=t.inv;$('#vp').innerHTML=t.vp;const ah=$('#ajs1');if(ah){ah.hidden=!t.ajs;ah.innerHTML=t.ajs||'';wireAjs()}$$('[data-q]',app).forEach(e=>e.href=x.q);
   [['data-r',x.r],['data-d',x.d],['data-p',x.p]].forEach(([k,u])=>$$('['+k+']',app).forEach(e=>{u?e.href=u:e.removeAttribute('href');e.closest('li').hidden=!u}))};
  const body=$('#gd'),tb=$$('.seg a',app),own=!!$('.sec,.pi',body);if(own)wireAjs();else top();
  const gh=$('.gh',app);if(gh)gh.style.setProperty('--gh',x.h||'#e6ab42');
@@ -592,7 +586,7 @@ addEventListener('click',e=>{const T=e.target;if(!T.closest)return;
  if(cur&&G[cur]&&T.closest('#hcta a,.mv-ucard,[data-r],[data-d],[data-p],.pay'))hitHot(cur);
  const wingP=T.closest('.gk [data-p]');if(wingP&&curG){e.preventDefault();return openMv('tier')}
  const o=T.closest('[data-open]');if(o)return o.closest('#mus')?0:open(o.dataset.open);if(T.closest('[data-x]'))return close();
- if(T.closest('[data-clr]')){ls('fy2r',[]);const r=$('#rec');if(r)r.hidden=true;return lib()}
+ if(T.closest('[data-clr]')){ls('fy2r',[]);return lib()}
  const tw=T.closest('[data-tw]');if(tw){e.preventDefault();side(tw.dataset.tw);if(!tw.closest('.tdt'))to($('.tdt'));return}const td=T.closest('[data-td]');if(td){e.preventDefault();const k=td.dataset.td;form(k);side(k);$('#tfm').hidden=true;$('#tfp').textContent='';return to($('#form'))}const dl=deal(T);if(dl===1)return;
  const c=T.closest('[data-copy]');if(c)return copy(c,c.dataset.copy);
  const tb=T.closest('[data-tab]');if(tb)return pane(tb);
@@ -740,7 +734,7 @@ if(window.FYMusicMonitor)window.FYMusicMonitor.attach(root,audio);var wave=windo
 
 // Built-in KTV LRC/YRC parser: supports NetEase millisecond word-by-word Enhanced LRC (<mm:ss.xxx>字),
 // preserves empty stop-timestamps, strips intro credits/Music stubs, and builds pause-weighted curves for line LRC.
-var CREDIT_RE=/^(?:作词|作曲|编曲|词|曲|原唱|翻唱|演唱|制作人|配唱|吉他|木吉他|电吉他|贝斯|鼓|键盘|钢琴|弦乐|和声|合声|伴唱|混音|母带|录音|录音室|混音室|监制|统筹|策划|企划|文案|出品|出品人|发行|推广|封面|鸣谢|音乐总监|版权|OP|SP|PUBLISHER|PRODUCER|ARRANGEMENT|LYRICS|COMPOSED)\s*[:：]/i;
+var CREDIT_RE=/^(?:作词|作曲|编曲|词|曲|原唱|翻唱|演唱|制作人|配唱|吉他|木吉他|电吉他|贝斯|鼓|键盘|钢琴|弦乐|弦乐编写|弦乐监制|和声|合声|伴唱|和声编写|和声录制|混音|混音工程|母带|母带工程|录音|录音工程|录音室|混音室|人声编辑|音频编辑|音乐制作|吉他录制|监制|统筹|策划|企划|文案|出品|出品人|发行|推广|封面|鸣谢|音乐总监|版权|OP|SP|PUBLISHER|PRODUCER|ARRANGEMENT|LYRICS|COMPOSED)\s*[:：]/i;
 var SPEAKER_RE=/^(?:(?:男|女|合|合唱|独唱|主唱|RAP|说唱)\s*[:：]|【[^】]{1,4}】\s*)/i;
 function charVisW(ch){
   if(!ch)return 0;
@@ -1414,7 +1408,7 @@ const t=$('[data-music-toggle]',r),p=$('[data-music-play]',r),au=$('audio',r),sw
 if(au&&document.body){let dk=document.getElementById('fy-au-dock');if(!dk){dk=document.createElement('div');dk.id='fy-au-dock';dk.setAttribute('aria-hidden','true');dk.style.cssText='position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden';document.body.append(dk)}au.hidden=false;dk.append(au)}
 m.append($('.fy-music-bar',r));const cv=$('.fy-spectrum');if(cv)$('.mpn').append(cv);m.hidden=false;
 const place=()=>{const s=mus.hidden?app.querySelector('.ms'):$('.ms',mus);if(s&&m.parentNode!==s)s.append(m)};new MutationObserver(place).observe(app,{childList:true});place();
-let auto=ls.get(KEY)!=='off',wait=0,mineOff=0,told=0;
+let auto=ls.get(KEY)!=='off',wait=0,told=0;
 const paint=()=>{sw.setAttribute('aria-checked',auto);$('small',sw).textContent=auto?'进站自动放歌 · 点此关':'已关自动放歌 · 点此开'},set=v=>{auto=v;ls.set(KEY,v?'on':'off');paint();if(!v)idle()};
 paint();
 /* 状态照抄到播放条上 */
